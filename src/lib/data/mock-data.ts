@@ -9,6 +9,8 @@ import {
   SermonSeries,
   YoungSaintsClass,
   ManagedPage,
+  GalleryAlbum,
+  BlogPost,
 } from '@/types';
 
 export const mockSiteSettings: SiteSettings = {
@@ -539,3 +541,101 @@ Open Heavens Christian Centre maintains the highest standards of protection and 
     updated_at: '2026-11-20T12:00:00Z',
   },
 };
+
+export const mockGalleryAlbums: GalleryAlbum[] = [
+  {
+    id: 'album-1',
+    title: 'Sunday Worship & Fellowship',
+    slug: 'sunday-worship-fellowship',
+    description: 'Moments of praise, prayer, and community life together in Edgware.',
+    cover_image_url: '/Hero.avif',
+    cover_image_alt: 'Congregation gathered together in fellowship',
+    event_date: '2026-10-18',
+    status: 'published',
+    display_order: 1,
+    images: [
+      {
+        id: 'img-1',
+        album_id: 'album-1',
+        image_url: '/Hero.avif',
+        alt_text: 'Church members conversing warmly after the Sunday gathering',
+        caption: 'Sunday fellowship in Edgware',
+        display_order: 1,
+      },
+      {
+        id: 'img-2',
+        album_id: 'album-1',
+        image_url: '/church-pew.jpg',
+        alt_text: 'Wooden sanctuary seating prepared for morning worship',
+        caption: 'Morning preparation in the sanctuary',
+        display_order: 2,
+      },
+    ],
+  },
+  {
+    id: 'album-2',
+    title: 'Community Outreach in Edgware',
+    slug: 'community-outreach-edgware',
+    description: 'Serving our neighbours across Edgware and Barnet with practical care.',
+    cover_image_url: '/Footer.jpg',
+    cover_image_alt: 'Evening sky over calm water representing peace and renewal',
+    event_date: '2026-09-27',
+    status: 'published',
+    display_order: 2,
+    images: [
+      {
+        id: 'img-3',
+        album_id: 'album-2',
+        image_url: '/Footer.jpg',
+        alt_text: 'Reflective evening gathering at the end of community outreach day',
+        caption: 'Serving our local neighbourhood',
+        display_order: 1,
+      },
+    ],
+  },
+];
+
+export const mockBlogPosts: BlogPost[] = [
+  {
+    id: 'blog-1',
+    title: 'Walking Steadily in Everyday Faith',
+    slug: 'walking-steadily-in-everyday-faith',
+    excerpt:
+      'Christian discipleship is rarely built in dramatic leaps; it is formed through quiet faithfulness in daily prayer, Scripture, and kindness.',
+    content:
+      '<p>Across the Gospels, Jesus calls ordinary people not to spectacle, but to steady, faithful discipleship. Whether at work in North London, around the family table, or in quiet morning prayer, God meets us in the ordinary rhythms of the week.</p><p>As the psalmist writes, <em>“Your word is a lamp to my feet and a light to my path”</em> (Psalm 119:105). A lamp does not illuminate the entire year ahead; it gives enough light for the next faithful step.</p><p>This month, we are encouraging every member of our church family to set aside fifteen unhurried minutes each morning to read a chapter of Scripture and pray for one neighbour by name.</p>',
+    cover_image_url: '/church-pew.jpg',
+    cover_image_alt: 'Quiet wooden sanctuary seating in morning light',
+    author_name: 'Pastorate Team (Placeholder)',
+    published_at: '2026-11-15',
+    status: 'published',
+  },
+  {
+    id: 'blog-2',
+    title: 'Why We Gather Around Tables Midweek',
+    slug: 'why-we-gather-around-tables-midweek',
+    excerpt:
+      'Sunday worship anchors our week, yet it is in midweek Home Groups that friendships deepen and burdens are genuinely shared.',
+    content:
+      '<p>In the early church, believers met both in the temple courts and from house to house (Acts 2:46). That dual rhythm remains vital for church life in Edgware today.</p><p>In a large Sunday gathering, it is easy to slip in and out without being known. Around a living-room table on a weekday evening, there is space to ask honest questions, pray for one another by name, and open the Bible together without hurry.</p><p>If you have not yet visited a Home Group, we would love to help you find one near you.</p>',
+    cover_image_url: '/Hero.avif',
+    cover_image_alt: 'Church members sharing conversation and fellowship',
+    author_name: 'Open Heavens Editorial (Placeholder)',
+    published_at: '2026-11-02',
+    status: 'published',
+  },
+  {
+    id: 'blog-3',
+    title: 'Serving Edgware with Quiet Generosity',
+    slug: 'serving-edgware-with-quiet-generosity',
+    excerpt:
+      'How prayerful compassion and practical hospitality open doors for the gospel in our local borough.',
+    content:
+      '<p>Jesus taught that His followers are called to be salt and light in the places where they live (Matthew 5:13–16). For us, that begins right here on Edgware High Street and in the surrounding streets of Barnet and Harrow.</p><p>Through food-bank support, warm welcome on Sunday mornings, and practical care for families, we want our neighbours to experience the kindness of Christ before they ever hear a sermon.</p><p>Thank you to everyone who gives, prays, and serves week by week.</p>',
+    cover_image_url: '/Footer.jpg',
+    cover_image_alt: 'Calm evening horizon over water',
+    author_name: 'Missions & Outreach (Placeholder)',
+    published_at: '2026-10-20',
+    status: 'published',
+  },
+];

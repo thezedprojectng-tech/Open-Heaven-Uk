@@ -10,7 +10,7 @@ export function ComeAsYouAreBanner() {
   const shouldReduceMotion = useReducedMotion();
 
   return (
-    <section className="relative w-full min-h-[460px] sm:min-h-[520px] flex items-center overflow-hidden bg-[var(--ink)] text-paper-on-dark">
+    <section className="on-dark relative w-full min-h-[460px] sm:min-h-[520px] flex items-center overflow-hidden bg-[var(--ink)] text-paper-on-dark">
       {/* Background sunset / dusk water photo with wooden pilings on the right */}
       <SafeImage
         src="/Footer.jpg"

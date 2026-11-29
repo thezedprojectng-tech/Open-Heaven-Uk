@@ -40,9 +40,16 @@ export function ServiceTimes({ services, className }: ServiceTimesProps) {
             )}
           </div>
 
-          <div className="mt-4 pt-4 border-t border-border flex items-center gap-2 text-xs text-muted-foreground">
-            <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{service.venue}</span>
+          <div className="mt-4 pt-4 border-t border-border flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <div className="flex items-center gap-2">
+              <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{service.venue}</span>
+            </div>
+            {service.is_online && (
+              <span className="px-2 py-0.5 rounded bg-surface text-[10px] font-semibold uppercase tracking-wider text-ink">
+                Online
+              </span>
+            )}
           </div>
         </article>
       ))}

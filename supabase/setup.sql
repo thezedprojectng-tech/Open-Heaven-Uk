@@ -11,11 +11,18 @@ create extension if not exists "uuid-ossp";
 -- ==============================================================================
 create table if not exists public.profiles (
   id uuid references auth.users on delete cascade primary key,
+  email text,
   full_name text not null,
   role text not null check (role in ('super_admin', 'editor')) default 'editor',
+  is_active boolean not null default true,
+  force_password_change boolean not null default false,
   created_at timestamptz default now() not null,
   updated_at timestamptz default now() not null
 );
+
+alter table public.profiles add column if not exists email text;
+alter table public.profiles add column if not exists is_active boolean not null default true;
+alter table public.profiles add column if not exists force_password_change boolean not null default false;
 
 -- ==============================================================================
 -- 2. AUDIT LOG
@@ -75,11 +82,15 @@ create table if not exists public.service_times (
   end_time text not null,
   description text default '',
   venue text not null default 'Main Auditorium, Edgware',
+  is_online boolean not null default false,
   is_active boolean not null default true,
   display_order int not null default 0,
   created_at timestamptz default now() not null,
   updated_at timestamptz default now() not null
 );
+
+alter table public.service_times add column if not exists is_online boolean not null default false;
+alter table public.service_times add column if not exists online_link text default '';
 
 -- ==============================================================================
 -- 5. EVENT RECURRENCE RULES
@@ -199,11 +210,16 @@ create table if not exists public.sermons (
   youtube_url text not null,
   audio_url text default '',
   notes text default '',
+  duration text default '',
+  scripture text default '',
   is_featured boolean not null default false,
   status text not null check (status in ('draft', 'published')) default 'published',
   created_at timestamptz default now() not null,
   updated_at timestamptz default now() not null
 );
+
+alter table public.sermons add column if not exists duration text default '';
+alter table public.sermons add column if not exists scripture text default '';
 
 -- ==============================================================================
 -- 11. YOUNG SAINTS CLASSES (Children & Youth)
@@ -266,7 +282,75 @@ create table if not exists public.media (
 );
 
 -- ==============================================================================
--- 15. ROW LEVEL SECURITY (RLS) POLICIES
+-- 14B. PERSISTENT RATE LIMITING
+-- ==============================================================================
+create table if not exists public.rate_limits (
+  key text primary key,
+  count int not null default 1,
+  reset_at timestamptz not null
+);
+
+alter table public.rate_limits enable row level security;
+
+create or replace function public.check_rate_limit(
+  p_key text,
+  p_limit int default 5,
+  p_window_seconds int default 600
+)
+returns jsonb
+language plpgsql
+security definer
+as $$
+declare
+  v_now timestamptz := now();
+  v_record public.rate_limits%rowtype;
+begin
+  -- Clean up expired entries opportunistically
+  delete from public.rate_limits where reset_at < v_now;
+
+  select * into v_record from public.rate_limits where key = p_key for update;
+
+  if not found or v_record.reset_at <= v_now then
+    insert into public.rate_limits (key, count, reset_at)
+    values (p_key, 1, v_now + make_interval(secs => p_window_seconds))
+    on conflict (key) do update
+      set count = 1,
+          reset_at = v_now + make_interval(secs => p_window_seconds);
+    return jsonb_build_object('success', true, 'remaining', greatest(p_limit - 1, 0));
+  end if;
+
+  if v_record.count >= p_limit then
+    return jsonb_build_object('success', false, 'remaining', 0);
+  end if;
+
+  update public.rate_limits
+  set count = v_record.count + 1
+  where key = p_key;
+
+  return jsonb_build_object('success', true, 'remaining', greatest(p_limit - (v_record.count + 1), 0));
+end;
+$$;
+
+-- ==============================================================================
+-- 14C. SUBMISSION RETENTION AUTO-DELETE FUNCTION
+-- ==============================================================================
+create or replace function public.purge_expired_submissions()
+returns int
+language plpgsql
+security definer
+as $$
+declare
+  deleted_count int;
+begin
+  delete from public.form_submissions
+  where created_at < now() - make_interval(days => retention_days);
+  get diagnostics deleted_count = row_count;
+  return deleted_count;
+end;
+$$;
+
+-- ==============================================================================
+-- 15. ROW LEVEL SECURITY (RLS) POLICIES (Idempotent)
 -- ==============================================================================
 
 alter table public.profiles enable row level security;
@@ -285,152 +369,189 @@ alter table public.pages enable row level security;
 alter table public.form_submissions enable row level security;
 alter table public.media enable row level security;
 
--- Helper function to check if current user is an admin
+-- Helper function to check if current user is an active admin (editor or super_admin)
 create or replace function public.is_admin()
 returns boolean language sql security definer as $$
   select exists (
     select 1 from public.profiles
-    where id = auth.uid() and role in ('editor', 'super_admin')
+    where id = auth.uid() and is_active = true and role in ('editor', 'super_admin')
   );
 $$;
 
--- Helper function to check if user is super_admin
+-- Helper function to check if user is an active super_admin
 create or replace function public.is_super_admin()
 returns boolean language sql security definer as $$
   select exists (
     select 1 from public.profiles
-    where id = auth.uid() and role = 'super_admin'
+    where id = auth.uid() and is_active = true and role = 'super_admin'
   );
 $$;
 
--- PROFILES: Users read own profile; Only super_admin can create, update, or delete profiles
+-- PROFILES: Users read own active profile; Only super_admin can create, update, or delete profiles
+drop policy if exists "Users read own profile" on public.profiles;
 create policy "Users read own profile" on public.profiles
   for select using (auth.uid() = id or public.is_super_admin());
 
+drop policy if exists "Super admin manage profiles" on public.profiles;
 create policy "Super admin manage profiles" on public.profiles
   for all using (public.is_super_admin());
 
--- AUDIT LOG: Only authenticated admins can read and insert
-create policy "Admins read audit log" on public.audit_log
-  for select using (public.is_admin());
+-- AUDIT LOG: Read-only for super_admin; active admins can insert
+drop policy if exists "Admins read audit log" on public.audit_log;
+drop policy if exists "Super admins read audit log" on public.audit_log;
+create policy "Super admins read audit log" on public.audit_log
+  for select using (public.is_super_admin());
 
+drop policy if exists "Admins insert audit log" on public.audit_log;
 create policy "Admins insert audit log" on public.audit_log
   for insert with check (public.is_admin());
 
--- SITE SETTINGS: Public can read; Admins update
+-- SITE SETTINGS: Public can read; Super admins update
+drop policy if exists "Public read site_settings" on public.site_settings;
 create policy "Public read site_settings" on public.site_settings
   for select using (true);
 
-create policy "Admins update site_settings" on public.site_settings
-  for update using (public.is_admin());
+drop policy if exists "Admins update site_settings" on public.site_settings;
+drop policy if exists "Super admins update site_settings" on public.site_settings;
+create policy "Super admins update site_settings" on public.site_settings
+  for update using (public.is_super_admin());
 
--- SERVICE TIMES: Public read active; Admins manage all
+-- SERVICE TIMES: Public read active; Super admins manage all
+drop policy if exists "Public read active service_times" on public.service_times;
 create policy "Public read active service_times" on public.service_times
   for select using (is_active = true or public.is_admin());
 
-create policy "Admins manage service_times" on public.service_times
-  for all using (public.is_admin());
+drop policy if exists "Admins manage service_times" on public.service_times;
+drop policy if exists "Super admins manage service_times" on public.service_times;
+create policy "Super admins manage service_times" on public.service_times
+  for all using (public.is_super_admin());
 
 -- EVENTS: Public read published only; Admins manage all
+drop policy if exists "Public read published events" on public.events;
 create policy "Public read published events" on public.events
   for select using (status = 'published' or public.is_admin());
 
+drop policy if exists "Admins manage events" on public.events;
 create policy "Admins manage events" on public.events
   for all using (public.is_admin());
 
 -- EVENT RECURRENCE
+drop policy if exists "Public read recurrence" on public.event_recurrence;
 create policy "Public read recurrence" on public.event_recurrence
   for select using (true);
+
+drop policy if exists "Admins manage recurrence" on public.event_recurrence;
 create policy "Admins manage recurrence" on public.event_recurrence
   for all using (public.is_admin());
 
 -- MINISTRIES: Public read active; Admins manage all
+drop policy if exists "Public read active ministries" on public.ministries;
 create policy "Public read active ministries" on public.ministries
   for select using (is_active = true or public.is_admin());
 
+drop policy if exists "Admins manage ministries" on public.ministries;
 create policy "Admins manage ministries" on public.ministries
   for all using (public.is_admin());
 
--- HOME GROUPS: Public can only read active groups via SELECT; Admins manage all
--- Notice: Leader email is accessible only by admins in table
+-- HOME GROUPS: Public reads via home_groups_public view; Admins manage all
+drop policy if exists "Public read active home_groups" on public.home_groups;
 create policy "Public read active home_groups" on public.home_groups
   for select using (is_active = true or public.is_admin());
 
+drop policy if exists "Admins manage home_groups" on public.home_groups;
 create policy "Admins manage home_groups" on public.home_groups
   for all using (public.is_admin());
 
 -- LEADERS: Public read active; Admins manage all
+drop policy if exists "Public read active leaders" on public.leaders;
 create policy "Public read active leaders" on public.leaders
   for select using (is_active = true or public.is_admin());
 
+drop policy if exists "Admins manage leaders" on public.leaders;
 create policy "Admins manage leaders" on public.leaders
   for all using (public.is_admin());
 
 -- SERIES: Public read; Admins manage
+drop policy if exists "Public read series" on public.series;
 create policy "Public read series" on public.series
   for select using (true);
 
+drop policy if exists "Admins manage series" on public.series;
 create policy "Admins manage series" on public.series
   for all using (public.is_admin());
 
 -- SERMONS: Public read published; Admins manage all
+drop policy if exists "Public read published sermons" on public.sermons;
 create policy "Public read published sermons" on public.sermons
   for select using (status = 'published' or public.is_admin());
 
+drop policy if exists "Admins manage sermons" on public.sermons;
 create policy "Admins manage sermons" on public.sermons
   for all using (public.is_admin());
 
 -- YOUNG SAINTS CLASSES: Public read; Admins manage all
+drop policy if exists "Public read young_saints_classes" on public.young_saints_classes;
 create policy "Public read young_saints_classes" on public.young_saints_classes
   for select using (true);
 
+drop policy if exists "Admins manage young_saints_classes" on public.young_saints_classes;
 create policy "Admins manage young_saints_classes" on public.young_saints_classes
   for all using (public.is_admin());
 
 -- MANAGED PAGES: Public read; Admins manage
+drop policy if exists "Public read pages" on public.pages;
 create policy "Public read pages" on public.pages
   for select using (true);
 
+drop policy if exists "Admins manage pages" on public.pages;
 create policy "Admins manage pages" on public.pages
   for all using (public.is_admin());
 
 -- FORM SUBMISSIONS:
 -- Public (anon) can ONLY insert submissions
 -- Under NO circumstance can anon select/read/update/delete any submission
+drop policy if exists "Public insert form_submissions" on public.form_submissions;
 create policy "Public insert form_submissions" on public.form_submissions
   for insert with check (true);
 
+drop policy if exists "Admins manage form_submissions" on public.form_submissions;
 create policy "Admins manage form_submissions" on public.form_submissions
   for all using (public.is_admin());
 
 -- MEDIA: Public read; Admins manage
+drop policy if exists "Public read media" on public.media;
 create policy "Public read media" on public.media
   for select using (true);
 
+drop policy if exists "Admins manage media" on public.media;
 create policy "Admins manage media" on public.media
   for all using (public.is_admin());
 
 -- ==============================================================================
--- 16. STORAGE BUCKET CONFIGURATION
+-- 16. STORAGE BUCKET CONFIGURATION (Idempotent)
 -- ==============================================================================
 insert into storage.buckets (id, name, public)
 values ('media', 'media', true)
 on conflict (id) do nothing;
 
+drop policy if exists "Public access to media bucket" on storage.objects;
 create policy "Public access to media bucket" on storage.objects
   for select using (bucket_id = 'media');
 
+drop policy if exists "Admins can upload to media bucket" on storage.objects;
 create policy "Admins can upload to media bucket" on storage.objects
-  for insert with check (bucket_id = 'media' and auth.role() = 'authenticated');
+  for insert with check (bucket_id = 'media' and public.is_admin());
 
+drop policy if exists "Admins can update media bucket" on storage.objects;
 create policy "Admins can update media bucket" on storage.objects
-  for update using (bucket_id = 'media' and auth.role() = 'authenticated');
+  for update using (bucket_id = 'media' and public.is_admin());
 
+drop policy if exists "Admins can delete media bucket" on storage.objects;
 create policy "Admins can delete media bucket" on storage.objects
-  for delete using (bucket_id = 'media' and auth.role() = 'authenticated');
+  for delete using (bucket_id = 'media' and public.is_admin());
 
 -- ==============================================================================
--- 17. SEED DATA (Clean placeholder content)
+-- 17. SEED DATA ([PLACEHOLDER] — replace via /admin after activation)
 -- ==============================================================================
 
 -- Site Settings (No finance email)
@@ -779,5 +900,148 @@ Open Heavens Christian Centre is firmly committed to creating a safe, nurturing,
 4. Clear reporting channels for any safeguarding concern or disclosure.',
     'Safeguarding Policy | Open Heavens Christian Centre',
     'Open Heavens Christian Centre safeguarding policy, procedures, and named safeguarding officer contact details for Edgware, London.'
+  )
+on conflict (slug) do nothing;
+
+-- ==============================================================================
+-- 16. GALLERY ALBUMS & IMAGES
+-- ==============================================================================
+create table if not exists public.gallery_albums (
+  id uuid default gen_random_uuid() primary key,
+  title text not null,
+  slug text not null unique,
+  description text default '',
+  cover_image_url text default '',
+  cover_image_alt text not null default 'Open Heavens gallery album cover',
+  event_date date,
+  status text not null check (status in ('draft', 'published')) default 'published',
+  display_order int not null default 0,
+  created_at timestamptz default now() not null,
+  updated_at timestamptz default now() not null
+);
+
+create table if not exists public.gallery_images (
+  id uuid default gen_random_uuid() primary key,
+  album_id uuid references public.gallery_albums on delete cascade not null,
+  image_url text not null,
+  alt_text text not null,
+  caption text default '',
+  display_order int not null default 0,
+  created_at timestamptz default now() not null
+);
+
+alter table public.gallery_albums enable row level security;
+alter table public.gallery_images enable row level security;
+
+drop policy if exists "Public read published gallery_albums" on public.gallery_albums;
+create policy "Public read published gallery_albums" on public.gallery_albums
+  for select using (status = 'published' or public.is_admin());
+
+drop policy if exists "Admins manage gallery_albums" on public.gallery_albums;
+create policy "Admins manage gallery_albums" on public.gallery_albums
+  for all using (public.is_admin());
+
+drop policy if exists "Public read gallery_images" on public.gallery_images;
+create policy "Public read gallery_images" on public.gallery_images
+  for select using (
+    exists (
+      select 1 from public.gallery_albums a
+      where a.id = album_id and (a.status = 'published' or public.is_admin())
+    )
+  );
+
+drop policy if exists "Admins manage gallery_images" on public.gallery_images;
+create policy "Admins manage gallery_images" on public.gallery_images
+  for all using (public.is_admin());
+
+-- ==============================================================================
+-- 17. BLOG POSTS
+-- ==============================================================================
+create table if not exists public.blog_posts (
+  id uuid default gen_random_uuid() primary key,
+  title text not null,
+  slug text not null unique,
+  excerpt text not null,
+  content text not null,
+  cover_image_url text default '',
+  cover_image_alt text not null default 'Blog article cover image',
+  author_name text not null default 'Pastoral Team',
+  published_at date not null default current_date,
+  status text not null check (status in ('draft', 'published')) default 'published',
+  created_at timestamptz default now() not null,
+  updated_at timestamptz default now() not null
+);
+
+alter table public.blog_posts enable row level security;
+
+drop policy if exists "Public read published blog_posts" on public.blog_posts;
+create policy "Public read published blog_posts" on public.blog_posts
+  for select using (status = 'published' or public.is_admin());
+
+drop policy if exists "Admins manage blog_posts" on public.blog_posts;
+create policy "Admins manage blog_posts" on public.blog_posts
+  for all using (public.is_admin());
+
+-- ==============================================================================
+-- 18. PLACEHOLDER SEED DATA: GALLERY & BLOG (Idempotent)
+-- ==============================================================================
+insert into public.gallery_albums (title, slug, description, cover_image_url, cover_image_alt, event_date, status, display_order)
+values
+  (
+    'Sunday Worship & Fellowship (Placeholder)',
+    'sunday-worship-fellowship',
+    'Moments of praise, prayer, and community life together in Edgware.',
+    '/Hero.avif',
+    'Congregation gathered together in fellowship',
+    '2026-10-18',
+    'published',
+    1
+  ),
+  (
+    'Community Outreach in Edgware (Placeholder)',
+    'community-outreach-edgware',
+    'Serving our neighbours across Edgware and Barnet with practical care.',
+    '/Footer.jpg',
+    'Evening sky over calm water representing peace and renewal',
+    '2026-09-27',
+    'published',
+    2
+  )
+on conflict (slug) do nothing;
+
+insert into public.blog_posts (title, slug, excerpt, content, cover_image_url, cover_image_alt, author_name, published_at, status)
+values
+  (
+    'Walking Steadily in Everyday Faith',
+    'walking-steadily-in-everyday-faith',
+    'Christian discipleship is rarely built in dramatic leaps; it is formed through quiet faithfulness in daily prayer, Scripture, and kindness.',
+    '<p>Across the Gospels, Jesus calls ordinary people not to spectacle, but to steady, faithful discipleship. Whether at work in North London, around the family table, or in quiet morning prayer, God meets us in the ordinary rhythms of the week.</p><p>As the psalmist writes, <em>“Your word is a lamp to my feet and a light to my path”</em> (Psalm 119:105). A lamp does not illuminate the entire year ahead; it gives enough light for the next faithful step.</p><p>This month, we are encouraging every member of our church family to set aside fifteen unhurried minutes each morning to read a chapter of Scripture and pray for one neighbour by name.</p>',
+    '/church-pew.jpg',
+    'Quiet wooden sanctuary seating in morning light',
+    'Pastorate Team (Placeholder)',
+    '2026-11-15',
+    'published'
+  ),
+  (
+    'Why We Gather Around Tables Midweek',
+    'why-we-gather-around-tables-midweek',
+    'Sunday worship anchors our week, yet it is in midweek Home Groups that friendships deepen and burdens are genuinely shared.',
+    '<p>In the early church, believers met both in the temple courts and from house to house (Acts 2:46). That dual rhythm remains vital for church life in Edgware today.</p><p>In a large Sunday gathering, it is easy to slip in and out without being known. Around a living-room table on a weekday evening, there is space to ask honest questions, pray for one another by name, and open the Bible together without hurry.</p><p>If you have not yet visited a Home Group, we would love to help you find one near you.</p>',
+    '/Hero.avif',
+    'Church members sharing conversation and fellowship',
+    'Open Heavens Editorial (Placeholder)',
+    '2026-11-02',
+    'published'
+  ),
+  (
+    'Serving Edgware with Quiet Generosity',
+    'serving-edgware-with-quiet-generosity',
+    'How prayerful compassion and practical hospitality open doors for the gospel in our local borough.',
+    '<p>Jesus taught that His followers are called to be salt and light in the places where they live (Matthew 5:13–16). For us, that begins right here on Edgware High Street and in the surrounding streets of Barnet and Harrow.</p><p>Through food-bank support, warm welcome on Sunday mornings, and practical care for families, we want our neighbours to experience the kindness of Christ before they ever hear a sermon.</p><p>Thank you to everyone who gives, prays, and serves week by week.</p>',
+    '/Footer.jpg',
+    'Calm evening horizon over water',
+    'Missions & Outreach (Placeholder)',
+    '2026-10-20',
+    'published'
   )
 on conflict (slug) do nothing;

@@ -21,7 +21,7 @@ export default async function ImNewPage() {
       <VisitHero settings={settings} serviceTimes={serviceTimes} />
 
       {/* 02 — Visiting Guide & FAQ matching screenshot */}
-      <div id="expect">
+      <div id="what-to-expect">
         <VisitingGuideSection />
       </div>
 

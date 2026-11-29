@@ -91,7 +91,7 @@ export function MessagesPlayerSection({ sermons }: MessagesPlayerSectionProps) {
   return (
     <section
       id="latest-message"
-      className="w-full bg-[var(--paper)] text-paper-on-dark py-16 sm:py-24 relative overflow-hidden"
+      className="on-dark w-full bg-[var(--paper)] text-paper-on-dark py-16 sm:py-24 relative overflow-hidden"
       aria-labelledby="player-section-heading"
     >
       {/* Subtle warm ambient glow behind dark container */}

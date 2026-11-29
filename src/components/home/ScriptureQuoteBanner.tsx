@@ -8,7 +8,7 @@ export function ScriptureQuoteBanner() {
 
   return (
     <section
-      className="w-full bg-gradient-to-r from-[var(--accent)] via-[var(--accent-hover)] to-[var(--ink)] text-paper-on-dark py-16 sm:py-24 px-4 sm:px-6 lg:px-8 relative overflow-hidden"
+      className="on-dark w-full bg-gradient-to-r from-[var(--accent)] via-[var(--accent-hover)] to-[var(--ink)] text-paper-on-dark py-16 sm:py-24 px-4 sm:px-6 lg:px-8 relative overflow-hidden"
       aria-label="Scripture verse"
     >
       <div className="max-w-8xl mx-auto text-center space-y-4">

@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import { PageShell } from '@/components/global/PageShell';
 import { getPageContent, getSiteSettings } from '@/lib/data/db';
 import { Shield, Phone, Mail, FileCheck } from 'lucide-react';
-import { EmptyState } from '@/components/global/EmptyState';
+import { sanitizeRichHtml } from '@/lib/sanitize';
 
 export const metadata: Metadata = {
   title: 'Safeguarding Policy',
@@ -16,6 +16,7 @@ export default async function SafeguardingPage() {
   const leadName = settings?.safeguarding_lead_name || 'Sarah Jenkins';
   const leadEmail = settings?.safeguarding_lead_email || 'safeguarding@openheavens.org.uk';
   const phone = settings?.primary_phone || '+44 (0)20 8952 1234';
+  const hasRichHtml = Boolean(page?.content && /<[a-z][\s\S]*>/i.test(page.content));
 
   return (
     <PageShell
@@ -25,6 +26,12 @@ export default async function SafeguardingPage() {
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
         <div className="lg:col-span-8 space-y-8">
+          {hasRichHtml ? (
+            <article
+              className="border border-border rounded-lg p-6 sm:p-10 bg-card space-y-4 text-sm text-muted-foreground leading-relaxed prose prose-sm"
+              dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(page!.content) }}
+            />
+          ) : (
           <article className="border border-border rounded-lg p-6 sm:p-10 bg-card space-y-6 text-sm text-muted-foreground leading-relaxed">
             <section className="space-y-2">
               <h2 className="text-lg font-bold text-foreground">Our Safeguarding Policy Statement</h2>
@@ -68,6 +75,7 @@ export default async function SafeguardingPage() {
               </p>
             </section>
           </article>
+          )}
         </div>
 
         {/* Sidebar: Named Lead Information */}

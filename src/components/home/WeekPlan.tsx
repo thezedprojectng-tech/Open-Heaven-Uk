@@ -40,6 +40,7 @@ export function WeekPlan({ serviceTimes }: WeekPlanProps) {
     if (endDecimal < startDecimal) endDecimal += 24; // overnight services like Night of Overflow
 
     const isOnline =
+      Boolean(service.is_online) ||
       service.venue.toLowerCase().includes('online') ||
       service.venue.toLowerCase().includes('livestream') ||
       service.description.toLowerCase().includes('online');

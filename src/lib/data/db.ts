@@ -10,6 +10,8 @@ import {
   mockSeries,
   mockYoungSaintsClasses,
   mockPages,
+  mockGalleryAlbums,
+  mockBlogPosts,
 } from './mock-data';
 import {
   SiteSettings,
@@ -22,6 +24,9 @@ import {
   SermonSeries,
   YoungSaintsClass,
   ManagedPage,
+  GalleryAlbum,
+  GalleryImage,
+  BlogPost,
 } from '@/types';
 
 // Use mock data when NEXT_PUBLIC_USE_MOCK === 'true' or when Supabase credentials are not configured
@@ -284,7 +289,7 @@ export async function getSermons(): Promise<Sermon[]> {
     const supabase = await createClient();
     const { data, error } = await supabase
       .from('sermons')
-      .select('*')
+      .select('*, series:series_id(title)')
       .eq('status', 'published')
       .order('date', { ascending: false });
 
@@ -292,7 +297,10 @@ export async function getSermons(): Promise<Sermon[]> {
       console.error('[DATABASE ERROR] getSermons failed:', error.message);
       return [];
     }
-    return (data as Sermon[]) || [];
+    return ((data as Array<Sermon & { series?: { title?: string } | null }>) || []).map((row) => ({
+      ...row,
+      series_title: row.series?.title || row.series_title || '',
+    }));
   } catch (err) {
     console.error('[DATABASE ERROR] Unexpected failure in getSermons:', err);
     return [];
@@ -372,6 +380,104 @@ export async function getPageContent(slug: string): Promise<ManagedPage | null> 
     return data as ManagedPage;
   } catch (err) {
     console.error(`[DATABASE ERROR] Unexpected failure in getPageContent (${slug}):`, err);
+    return null;
+  }
+}
+
+export async function getGalleryAlbums(): Promise<GalleryAlbum[]> {
+  if (shouldUseMock()) {
+    return mockGalleryAlbums.filter((a) => a.status === 'published');
+  }
+
+  if (!hasValidSupabaseEnv()) {
+    console.error('[DATABASE ERROR] Missing Supabase configuration for getGalleryAlbums');
+    return [];
+  }
+
+  try {
+    const supabase = await createClient();
+    const { data: albums, error } = await supabase
+      .from('gallery_albums')
+      .select('*, images:gallery_images(*)')
+      .eq('status', 'published')
+      .order('display_order', { ascending: true });
+
+    if (error) {
+      console.error('[DATABASE ERROR] getGalleryAlbums failed:', error.message);
+      return [];
+    }
+
+    return ((albums as Array<GalleryAlbum & { images?: GalleryImage[] }>) || []).map((album) => ({
+      ...album,
+      images: (album.images || []).sort((a, b) => (a.display_order || 0) - (b.display_order || 0)),
+    }));
+  } catch (err) {
+    console.error('[DATABASE ERROR] Unexpected failure in getGalleryAlbums:', err);
+    return [];
+  }
+}
+
+export async function getBlogPosts(limit?: number): Promise<BlogPost[]> {
+  if (shouldUseMock()) {
+    const posts = mockBlogPosts.filter((p) => p.status === 'published');
+    return limit ? posts.slice(0, limit) : posts;
+  }
+
+  if (!hasValidSupabaseEnv()) {
+    console.error('[DATABASE ERROR] Missing Supabase configuration for getBlogPosts');
+    return [];
+  }
+
+  try {
+    const supabase = await createClient();
+    let query = supabase
+      .from('blog_posts')
+      .select('*')
+      .eq('status', 'published')
+      .order('published_at', { ascending: false });
+
+    if (limit) {
+      query = query.limit(limit);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      console.error('[DATABASE ERROR] getBlogPosts failed:', error.message);
+      return [];
+    }
+    return (data as BlogPost[]) || [];
+  } catch (err) {
+    console.error('[DATABASE ERROR] Unexpected failure in getBlogPosts:', err);
+    return [];
+  }
+}
+
+export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> {
+  if (shouldUseMock()) {
+    return mockBlogPosts.find((p) => p.slug === slug && p.status === 'published') || null;
+  }
+
+  if (!hasValidSupabaseEnv()) {
+    console.error(`[DATABASE ERROR] Missing Supabase configuration for getBlogPostBySlug (${slug})`);
+    return null;
+  }
+
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from('blog_posts')
+      .select('*')
+      .eq('slug', slug)
+      .eq('status', 'published')
+      .single();
+
+    if (error) {
+      console.error(`[DATABASE ERROR] getBlogPostBySlug (${slug}) failed:`, error.message);
+      return null;
+    }
+    return data as BlogPost;
+  } catch (err) {
+    console.error(`[DATABASE ERROR] Unexpected failure in getBlogPostBySlug (${slug}):`, err);
     return null;
   }
 }

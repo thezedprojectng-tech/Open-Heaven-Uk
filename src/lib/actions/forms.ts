@@ -3,12 +3,10 @@
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { sendSubmissionNotification } from '@/lib/email';
 
-// Notification hook stub: logs or triggers email via provider to be connected later
 async function notifyAdminNewSubmission(formType: string, summary: string) {
-  if (process.env.EMAIL_NOTIFICATIONS_ENABLED === 'true') {
-    console.log(`[EMAIL STUB] Notification for ${formType}: ${summary}`);
-  }
+  await sendSubmissionNotification(formType, summary);
 }
 
 // 1. First-time visitor schema

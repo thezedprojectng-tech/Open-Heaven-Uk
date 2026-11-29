@@ -2,8 +2,11 @@ export type Role = 'super_admin' | 'editor';
 
 export interface Profile {
   id: string;
+  email?: string;
   full_name: string;
   role: Role;
+  is_active: boolean;
+  force_password_change?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -42,6 +45,8 @@ export interface ServiceTime {
   end_time: string;
   description: string;
   venue: string;
+  is_online?: boolean;
+  online_link?: string;
   is_active: boolean;
   display_order: number;
 }
@@ -175,4 +180,44 @@ export interface AuditLogEntry {
   old_values?: Record<string, unknown>;
   new_values?: Record<string, unknown>;
   created_at: string;
+}
+
+export interface GalleryImage {
+  id: string;
+  album_id: string;
+  image_url: string;
+  alt_text: string;
+  caption?: string;
+  display_order: number;
+  created_at?: string;
+}
+
+export interface GalleryAlbum {
+  id: string;
+  title: string;
+  slug: string;
+  description: string;
+  cover_image_url: string;
+  cover_image_alt: string;
+  event_date?: string;
+  status: 'draft' | 'published';
+  display_order: number;
+  images?: GalleryImage[];
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface BlogPost {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  content: string;
+  cover_image_url: string;
+  cover_image_alt: string;
+  author_name: string;
+  published_at: string;
+  status: 'draft' | 'published';
+  created_at?: string;
+  updated_at?: string;
 }

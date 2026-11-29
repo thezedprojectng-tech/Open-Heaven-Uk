@@ -34,7 +34,7 @@ export function MediaSermonSection({ latestSermon }: MediaSermonSectionProps) {
   ];
 
   return (
-    <section className="w-full bg-[var(--paper)] text-paper-on-dark py-16 sm:py-24" aria-labelledby="teaching-heading">
+    <section className="on-dark w-full bg-[var(--paper)] text-paper-on-dark py-16 sm:py-24" aria-labelledby="teaching-heading">
       <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
           {/* Left: Latest Message Details matching screenshot */}

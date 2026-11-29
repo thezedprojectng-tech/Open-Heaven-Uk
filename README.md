@@ -16,6 +16,16 @@ A robust, accessible website and admin management system for **Open Heavens Chri
 
 ---
 
+## Activation (5 Steps)
+
+1. **Create a Supabase project** in the **London (`eu-west-2`)** region at [supabase.com](https://supabase.com).
+2. **Paste your keys into `.env.local`** (copy from [`.env.example`](./.env.example)): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and set `NEXT_PUBLIC_USE_MOCK=false`.
+3. **Run `npm run setup`** to apply `supabase/setup.sql`, create the `media` storage bucket, bootstrap the first `super_admin`, and run RLS smoke tests.
+4. **Run `npm run dev`** to start the Next.js server.
+5. **Log in at `/admin/login`** with your `ADMIN_EMAIL` and `ADMIN_PASSWORD` (you will be prompted to change the password on first login). See [`ADMIN_GUIDE.md`](./ADMIN_GUIDE.md) for staff instructions.
+
+---
+
 ## Quick Start & Setup Steps
 
 ### 1. Create a Supabase Project

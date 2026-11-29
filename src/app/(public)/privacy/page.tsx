@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import { PageShell } from '@/components/global/PageShell';
 import { getPageContent, getSiteSettings } from '@/lib/data/db';
-import { EmptyState } from '@/components/global/EmptyState';
+import { sanitizeRichHtml } from '@/lib/sanitize';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
@@ -14,6 +14,7 @@ export default async function PrivacyPage() {
 
   const charityNum = settings?.charity_number || '1138247';
   const contactEmail = settings?.contact_email || 'info@openheavens.org.uk';
+  const hasRichHtml = Boolean(page?.content && /<[a-z][\s\S]*>/i.test(page.content));
 
   return (
     <PageShell
@@ -21,6 +22,12 @@ export default async function PrivacyPage() {
       description={`How Open Heavens Christian Centre (Charity No. ${charityNum}) protects and manages your personal data under UK GDPR.`}
       breadcrumbs={[{ label: 'Privacy Policy' }]}
     >
+      {hasRichHtml ? (
+        <article
+          className="max-w-4xl border border-border rounded-lg p-6 sm:p-10 bg-card space-y-4 text-sm text-muted-foreground leading-relaxed prose prose-sm"
+          dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(page!.content) }}
+        />
+      ) : (
       <article className="max-w-4xl border border-border rounded-lg p-6 sm:p-10 bg-card space-y-6 text-sm text-muted-foreground leading-relaxed">
         <section className="space-y-2">
           <h2 className="text-base font-bold text-foreground">1. Introduction</h2>
@@ -70,6 +77,7 @@ export default async function PrivacyPage() {
           </p>
         </section>
       </article>
+      )}
     </PageShell>
   );
 }
