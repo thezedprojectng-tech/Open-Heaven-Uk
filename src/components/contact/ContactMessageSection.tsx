@@ -84,14 +84,14 @@ export function ContactMessageSection() {
                   className={`p-4 rounded-lg text-sm flex items-start gap-3 ${
                     feedback.success
                       ? 'bg-success-surface text-success border border-success/30'
-                      : 'bg-danger-surface text-danger border border-danger/30'
+                      : 'bg-[var(--red-soft)] text-[var(--red)] border border-[var(--red)]/30'
                   }`}
                   role="alert"
                 >
                   {feedback.success ? (
                     <CheckCircle2 className="h-5 w-5 text-admin-teal shrink-0 mt-0.5" aria-hidden="true" />
                   ) : (
-                    <AlertCircle className="h-5 w-5 text-danger shrink-0 mt-0.5" aria-hidden="true" />
+                    <AlertCircle className="h-5 w-5 text-[var(--red)] shrink-0 mt-0.5" aria-hidden="true" />
                   )}
                   <span>{feedback.message}</span>
                 </div>

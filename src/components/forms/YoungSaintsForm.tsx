@@ -45,7 +45,7 @@ export function YoungSaintsForm({ classes }: YoungSaintsFormProps) {
       {feedback && (
         <div
           className={`p-3 rounded text-xs ${
-            feedback.success ? 'bg-secondary text-foreground' : 'bg-destructive/10 text-destructive'
+            feedback.success ? 'bg-secondary text-foreground' : 'bg-[var(--red-soft)] text-[var(--red)] border border-[var(--red)]/25'
           }`}
           role="alert"
         >

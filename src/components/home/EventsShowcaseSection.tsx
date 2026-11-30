@@ -83,6 +83,7 @@ export function EventsShowcaseSection({ events }: EventsShowcaseSectionProps) {
               className="font-display font-bold text-ink text-3xl sm:text-4xl lg:text-5xl tracking-tight leading-[1.12]"
             >
               Upcoming events
+              <span className="block w-12 h-[3px] rounded-full bg-[var(--red)] mt-3" aria-hidden="true" />
             </h2>
           </div>
 

@@ -26,6 +26,7 @@ export function SectionHeading({
         </span>
       )}
       <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{title}</h2>
+      <span className="block w-12 h-[3px] rounded-full bg-[var(--red)] mt-1" aria-hidden="true" />
       {subtitle && (
         <p className="text-base text-muted-foreground max-w-2xl leading-relaxed">{subtitle}</p>
       )}

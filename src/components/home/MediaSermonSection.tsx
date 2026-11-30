@@ -46,9 +46,15 @@ export function MediaSermonSection({ latestSermon }: MediaSermonSectionProps) {
             className="lg:col-span-8 space-y-6"
           >
             <div className="space-y-2">
-              <span className="font-mono-meta text-xs text-accent font-semibold block">
-                05 — LATEST MESSAGE
-              </span>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="font-mono-meta text-xs text-accent font-semibold">
+                  05 — LATEST MESSAGE
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--red)] text-[var(--on-red)] font-mono-meta text-[10px] font-semibold uppercase tracking-wider">
+                  <span className="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true" />
+                  Live
+                </span>
+              </div>
               <p className="text-xs sm:text-sm text-muted-on-dark font-mono">
                 {sermon.series_title || 'The Long Road Back'}
               </p>
@@ -57,6 +63,7 @@ export function MediaSermonSection({ latestSermon }: MediaSermonSectionProps) {
                 className="font-display font-bold text-paper-on-dark text-3xl sm:text-4xl lg:text-5xl tracking-tight leading-[1.12]"
               >
                 {sermon.title}
+                <span className="block w-12 h-[3px] rounded-full bg-[var(--red)] mt-3" aria-hidden="true" />
               </h2>
             </div>
 

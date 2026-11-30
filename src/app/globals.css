@@ -3,33 +3,39 @@
 @tailwind utilities;
 
 :root {
-  /* PALETTE: blue-led. Logo blue is the main action colour, logo green is secondary */
-  --paper: #F7F9FF;          /* cool white ground, shadcn background */
-  --ink: #12163F;            /* deep blue-black: text */
-  --accent: #3338A8;         /* logo blue: buttons, highlights, active states */
-  --accent-hover: #2A2E8F;   /* blue hover */
-  --on-accent: #FFFFFF;      /* text on blue is always white */
-  --surface: #E9EDFB;        /* soft blue tint: alternate sections, cards */
-  --surface-dark: #1E2278;   /* deep blue: footer and dark panels */
-  --muted: #50577F;          /* secondary text */
-  --line: rgba(18, 22, 63, 0.14);  /* hairlines and borders */
+  /* PALETTE: white ground, blue #1D51CF main, logo green secondary, logo red accent */
+  --paper: #FFFFFF;
+  --ink: #0E1A40;
+  --accent: #1D51CF;         /* main blue: buttons, links, active states */
+  --accent-hover: #1742AB;
+  --on-accent: #FFFFFF;
+  --surface: #EEF3FD;
+  --surface-dark: #0E2468;   /* deep blue: footer and dark panels */
+  --muted: #4A5578;
+  --line: rgba(14, 26, 64, 0.14);
   --radius: 8px;
   --panel-radius: 24px;
 
-  /* Secondary brand tokens (logo green, soft tints, red accent) */
-  --primary: #15803D;        /* logo green: Give button, success, secondary actions */
+  /* Green: Give button, success, focus rings */
+  --primary: #15803D;
   --primary-hover: #116A32;
   --on-primary: #FFFFFF;
-  --green-soft: #DDF3E4;
-  --blue-soft: #DCE2FA;
-  --red: #D7263D;            /* tiny accent only: badges, small underline */
+  --green-soft: #E3F5EA;
+  --blue-soft: #DEE8FB;
+
+  /* Red: small accents only (live badge, key highlights, urgent notices, one underline) */
+  --red: #D0202E;
+  --red-hover: #B01A27;
+  --on-red: #FFFFFF;
+  --red-soft: #FCE8EA;
 
   /* Dark section tokens */
   --paper-on-dark: #FFFFFF;
-  --muted-on-dark: #C5CAF0;
-  --line-on-dark: rgba(255, 255, 255, 0.22);
+  --muted-on-dark: #C3CFEF;
+  --line-on-dark: rgba(255, 255, 255, 0.2);
   --accent-on-dark: #7BE0A0;
-  --on-accent-on-dark: #12163F;
+  --on-accent-on-dark: #0E1A40;
+  --red-on-dark: #FF7683;
 
   /* Semantic tokens (WCAG AA on white and surface) */
   --success: #1E6B42;
@@ -46,65 +52,24 @@
   color-scheme: light;
 }
 
-/* ==========================================================================
-   DARK MODE (opt-in): add class="dark" to <html>. Not automatic by system setting.
-   ========================================================================== */
-.dark {
-  --paper: #0B0E2E;          /* deep blue-black ground */
-  --ink: #EEF0FF;            /* soft white text */
-  --accent: #8A93FF;         /* lifted logo blue for dark ground */
-  --accent-hover: #A3AAFF;
-  --on-accent: #0B0E2E;      /* text on lifted blue is always deep blue-black */
-  --surface: #151A52;        /* raised panels and cards */
-  --surface-dark: #070924;   /* footer and dark panels go even deeper */
-  --muted: #A9AFDB;
-  --line: rgba(238, 240, 255, 0.16);
-
-  --primary: #5FD08A;        /* lifted logo green */
-  --primary-hover: #7BE0A0;
-  --on-primary: #07210F;
-  --green-soft: rgba(95, 208, 138, 0.16);
-  --blue-soft: rgba(138, 147, 255, 0.16);
-  --red: #FF6B7D;
-
-  --paper-on-dark: #EEF0FF;
-  --muted-on-dark: #A9AFDB;
-  --line-on-dark: rgba(238, 240, 255, 0.18);
-  --accent-on-dark: #7BE0A0;
-  --on-accent-on-dark: #07210F;
-
-  --success: #4ADE80;
-  --success-surface: rgba(74, 222, 128, 0.15);
-  --warning: #FBBF24;
-  --warning-surface: rgba(251, 191, 36, 0.15);
-  --danger: #F87171;
-  --danger-surface: rgba(248, 113, 113, 0.15);
-  --info: #60A5FA;
-  --info-surface: rgba(96, 165, 250, 0.15);
-  --admin-teal: #2DD4BF;
-  --admin-teal-surface: rgba(45, 212, 191, 0.15);
-
-  color-scheme: dark;
-}
-
-/* ==========================================================================
-   ALWAYS-DARK SECTIONS: add class="on-dark" to the footer and any dark panel.
-   Sets its own dark ground AND matching text tokens, so text is always readable
-   in both light and dark mode.
-   ========================================================================== */
+/* ALWAYS-DARK SECTIONS: add class="on-dark" to the footer and any dark panel */
 .on-dark {
   background-color: var(--surface-dark);
   color: #FFFFFF;
 
   --ink: #FFFFFF;
-  --muted: #C5CAF0;
+  --muted: #C3CFEF;
   --line: rgba(255, 255, 255, 0.22);
   --accent: #7BE0A0;
   --accent-hover: #9BEBB8;
-  --on-accent: #12163F;
+  --on-accent: #0E1A40;
   --primary: #7BE0A0;
   --primary-hover: #9BEBB8;
-  --on-primary: #12163F;
+  --on-primary: #0E1A40;
+  --red: #FF7683;
+  --red-hover: #FF98A2;
+  --on-red: #0E1A40;
+  --red-soft: rgba(255, 118, 131, 0.16);
   --surface: rgba(255, 255, 255, 0.08);
 }
 
@@ -114,20 +79,18 @@
 
 .on-dark ::selection {
   background: #7BE0A0;
-  color: #12163F;
+  color: #0E1A40;
 }
 
 * {
   border-color: var(--line);
 }
 
-/* Focus rings: 2px green with 2px offset */
 :focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
-/* Smooth Scroll */
 html {
   scroll-behavior: smooth;
   scroll-snap-type: none;
@@ -153,7 +116,6 @@ body {
   color: var(--on-accent);
 }
 
-/* Typography Utility Classes */
 .font-display {
   font-family: var(--font-manrope), system-ui, sans-serif;
   font-weight: 700;
@@ -179,7 +141,6 @@ body {
   letter-spacing: 0.12em;
 }
 
-/* Accessibility: respect prefers-reduced-motion for all transitions */
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
@@ -192,16 +153,15 @@ body {
 }
 
 /* ==========================================================================
-   ADMIN WORKSPACE THEME (.admin-theme)
-   Independent light, calm, colourful workspace scoped to /admin only.
+   ADMIN WORKSPACE THEME (.admin-theme): unchanged
    ========================================================================== */
 .admin-theme {
-  --a-bg: #F6F7FB;          /* app background */
-  --a-surface: #FFFFFF;     /* cards, tables */
-  --a-ink: #111827;         /* primary text */
-  --a-muted: #6B7280;       /* secondary text (4.83:1 on #FFFFFF, 4.51:1 on #F6F7FB) */
+  --a-bg: #F6F7FB;
+  --a-surface: #FFFFFF;
+  --a-ink: #111827;
+  --a-muted: #6B7280;
   --a-border: #E5E7EB;
-  --a-primary: #3B4BDB;     /* primary actions, active nav (7.05:1 with white text) */
+  --a-primary: #3B4BDB;
   --a-primary-hover: #2F3EC2;
   --a-primary-soft: #E8EAFD;
   --a-blue: #2F80ED;   --a-blue-soft: #E3EFFD;   --a-blue-text: #1D4ED8;
@@ -211,7 +171,6 @@ body {
   --a-teal: #0E9AA7;   --a-teal-soft: #D8F3F5;   --a-teal-text: #0E6B74;
   --a-danger: #DC2626; --a-danger-soft: #FDE2E2; --a-danger-text: #B91C1C;
 
-  /* Override public/shadcn tokens inside .admin-theme so dark mode never leaks into /admin */
   --paper: var(--a-bg);
   --ink: var(--a-ink);
   --surface: var(--a-surface);
@@ -224,6 +183,10 @@ body {
   --primary: var(--a-green-text);
   --primary-hover: var(--a-green-text);
   --on-primary: #FFFFFF;
+  --red: var(--a-danger-text);
+  --red-hover: var(--a-danger-text);
+  --on-red: #FFFFFF;
+  --red-soft: var(--a-danger-soft);
   --danger: var(--a-danger);
   --danger-surface: var(--a-danger-soft);
   --success: var(--a-green-text);
@@ -255,7 +218,6 @@ body {
   outline-offset: 2px;
 }
 
-/* Remove negative display tracking in admin; only page titles use -0.01em */
 .admin-theme .font-display {
   letter-spacing: 0;
   line-height: 1.25;
@@ -288,23 +250,13 @@ body {
 }
 
 @keyframes adminFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes adminDrawerIn {
-  from {
-    transform: translateX(100%);
-  }
-  to {
-    transform: translateX(0);
-  }
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
 }
 
 .admin-theme .admin-fade-in {
@@ -315,7 +267,6 @@ body {
   animation: adminDrawerIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;

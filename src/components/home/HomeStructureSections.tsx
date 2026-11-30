@@ -44,6 +44,7 @@ export function HomeAboutSection({ seniorLeader }: { seniorLeader?: Leader | nul
                 className="font-display font-bold text-ink text-3xl sm:text-4xl lg:text-5xl tracking-tight leading-[1.12]"
               >
                 A welcoming church family in the heart of Edgware.
+                <span className="block w-12 h-[3px] rounded-full bg-[var(--red)] mt-3" aria-hidden="true" />
               </h2>
             </div>
 
@@ -85,6 +86,7 @@ export function HomeVisionSection() {
           className="font-display font-bold text-ink text-2xl sm:text-4xl lg:text-5xl tracking-tight leading-[1.15] max-w-5xl"
         >
           {CHURCH_VISION}
+          <span className="block w-12 h-[3px] rounded-full bg-[var(--red)] mt-3" aria-hidden="true" />
         </h2>
       </div>
     </section>
@@ -105,6 +107,7 @@ export function HomeMissionSection() {
             className="font-display font-bold text-ink text-3xl sm:text-4xl lg:text-5xl tracking-tight leading-[1.12]"
           >
             We are committed to
+            <span className="block w-12 h-[3px] rounded-full bg-[var(--red)] mt-3" aria-hidden="true" />
           </h2>
         </div>
 
@@ -145,6 +148,7 @@ export function HomeValuesSection() {
             className="font-display font-bold text-ink text-3xl sm:text-4xl lg:text-5xl tracking-tight leading-[1.12]"
           >
             Seven principles that shape our life together
+            <span className="block w-12 h-[3px] rounded-full bg-[var(--red)] mt-3" aria-hidden="true" />
           </h2>
         </div>
 
@@ -211,6 +215,7 @@ export function HomePastorateSection({ seniorLeader }: { seniorLeader?: Leader |
                 className="font-display font-bold text-ink text-2xl sm:text-3xl lg:text-4xl tracking-tight leading-[1.15]"
               >
                 Grace and peace to you in the name of our Lord Jesus Christ.
+                <span className="block w-12 h-[3px] rounded-full bg-[var(--red)] mt-3" aria-hidden="true" />
               </h2>
             </div>
 
@@ -251,6 +256,7 @@ export function HomeWeeklyActivitiesSection({ serviceTimes }: { serviceTimes: Se
               className="font-display font-bold text-ink text-3xl sm:text-4xl lg:text-5xl tracking-tight leading-[1.12]"
             >
               Gather with us each week
+              <span className="block w-12 h-[3px] rounded-full bg-[var(--red)] mt-3" aria-hidden="true" />
             </h2>
           </div>
           <Link
@@ -329,6 +335,7 @@ export function HomeGiveSection() {
               className="font-display font-bold text-ink text-3xl sm:text-4xl tracking-tight leading-[1.12]"
             >
               Partner with us in worship and local mission
+              <span className="block w-12 h-[3px] rounded-full bg-[var(--red)] mt-3" aria-hidden="true" />
             </h2>
             <p className="font-body text-sm sm:text-base text-muted leading-relaxed">
               Every tithe and offering supports local ministry in Edgware, pastoral care, Young Saints, and compassionate outreach. UK taxpayers can also add 25% at no extra cost through Gift Aid.
