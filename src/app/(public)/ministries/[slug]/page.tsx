@@ -38,19 +38,19 @@ export default async function MinistryDetailPage({ params }: MinistryDetailPageP
       title={ministry.name}
       breadcrumbs={[{ label: 'Ministries', href: '/ministries' }, { label: ministry.name }]}
     >
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
         {/* Main Content */}
         <div className="lg:col-span-8 space-y-8">
-          <div className="border border-border rounded-lg p-6 sm:p-8 bg-card space-y-4">
-            <h2 className="text-xl font-bold text-foreground">About This Ministry</h2>
-            <p className="text-base text-muted-foreground leading-relaxed whitespace-pre-line">
+          <div className="border border-line rounded-2xl p-6 sm:p-8 bg-surface/60 space-y-4 shadow-xs">
+            <h2 className="font-display text-xl font-bold text-ink tracking-tight">About This Ministry</h2>
+            <p className="font-body text-base text-muted leading-relaxed whitespace-pre-line">
               {ministry.description}
             </p>
           </div>
 
-          <div className="border border-border rounded-lg p-6 sm:p-8 bg-card space-y-4">
-            <h3 className="text-lg font-bold text-foreground">How to Get Involved</h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">
+          <div className="border border-line rounded-2xl p-6 sm:p-8 bg-surface/60 space-y-4 shadow-xs">
+            <h3 className="font-display text-lg font-bold text-ink tracking-tight">How to Get Involved</h3>
+            <p className="font-body text-sm text-muted leading-relaxed">
               Whether you are looking to attend meetings or serve on the ministry volunteer team, we
               welcome your gifts and passion. You can sign up using the contact button or email the
               ministry coordinator directly.
@@ -65,31 +65,31 @@ export default async function MinistryDetailPage({ params }: MinistryDetailPageP
 
         {/* Sidebar Info */}
         <aside className="lg:col-span-4" aria-label="Ministry Meeting Details">
-          <div className="border border-border rounded-lg p-6 bg-card shadow-sm space-y-6 sticky top-24">
-            <h3 className="text-lg font-bold text-foreground">Meeting Details</h3>
+          <div className="border border-line rounded-2xl p-6 sm:p-7 bg-paper shadow-xs space-y-6 sticky top-24">
+            <h3 className="font-display text-lg font-bold text-ink tracking-tight">Meeting Details</h3>
 
-            <div className="space-y-4 text-sm text-muted-foreground">
+            <div className="space-y-4 font-body text-sm text-muted">
               <div className="flex items-start gap-3">
-                <Clock className="h-4 w-4 mt-0.5 text-foreground" aria-hidden="true" />
+                <Clock className="h-4 w-4 mt-0.5 text-accent shrink-0" aria-hidden="true" />
                 <div>
-                  <strong className="block text-foreground font-medium">When</strong>
+                  <strong className="block text-ink font-medium">When</strong>
                   <span>{ministry.times}</span>
                 </div>
               </div>
 
               <div className="flex items-start gap-3">
-                <MapPin className="h-4 w-4 mt-0.5 text-foreground" aria-hidden="true" />
+                <MapPin className="h-4 w-4 mt-0.5 text-accent shrink-0" aria-hidden="true" />
                 <div>
-                  <strong className="block text-foreground font-medium">Where</strong>
+                  <strong className="block text-ink font-medium">Where</strong>
                   <span>{ministry.location}</span>
                 </div>
               </div>
 
               {ministry.leader_name && (
                 <div className="flex items-start gap-3">
-                  <User className="h-4 w-4 mt-0.5 text-foreground" aria-hidden="true" />
+                  <User className="h-4 w-4 mt-0.5 text-accent shrink-0" aria-hidden="true" />
                   <div>
-                    <strong className="block text-foreground font-medium">Leader</strong>
+                    <strong className="block text-ink font-medium">Leader</strong>
                     <span>{ministry.leader_name}</span>
                   </div>
                 </div>
@@ -97,10 +97,10 @@ export default async function MinistryDetailPage({ params }: MinistryDetailPageP
 
               {ministry.contact_email && (
                 <div className="flex items-start gap-3">
-                  <Mail className="h-4 w-4 mt-0.5 text-foreground" aria-hidden="true" />
+                  <Mail className="h-4 w-4 mt-0.5 text-accent shrink-0" aria-hidden="true" />
                   <div>
-                    <strong className="block text-foreground font-medium">Contact Email</strong>
-                    <a href={`mailto:${ministry.contact_email}`} className="underline hover:text-foreground">
+                    <strong className="block text-ink font-medium">Contact Email</strong>
+                    <a href={`mailto:${ministry.contact_email}`} className="text-accent underline hover:opacity-80">
                       {ministry.contact_email}
                     </a>
                   </div>

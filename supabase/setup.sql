@@ -1045,3 +1045,45 @@ values
     'published'
   )
 on conflict (slug) do nothing;
+
+-- ==============================================================================
+-- 19. SITE SETTINGS STARTING COUNT, VISIT COUNTER (site_stats), & PAGE SEEDS
+-- ==============================================================================
+
+alter table public.site_settings
+  add column if not exists visit_starting_count integer not null default 0;
+
+create table if not exists public.site_stats (
+  id integer primary key default 1,
+  total_visits bigint not null default 0,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.site_stats enable row level security;
+
+drop policy if exists "Public read site_stats" on public.site_stats;
+create policy "Public read site_stats" on public.site_stats
+  for select using (true);
+
+drop policy if exists "Admins manage site_stats" on public.site_stats;
+create policy "Admins manage site_stats" on public.site_stats
+  for all using (public.is_admin());
+
+insert into public.site_stats (id, total_visits)
+values (1, 0)
+on conflict (id) do nothing;
+
+-- Placeholder seed content for His Message (home_pastor_message) & Church History (about-history)
+insert into public.pages (slug, title, content)
+values
+  (
+    'home_pastor_message',
+    'Grace and peace to you in the name of our Lord Jesus Christ.',
+    '<p>Whether you are visiting Edgware for a weekend, settling into North London with your family, or searching for answers about faith, we are delighted that you have found us. Our desire is simple: to love God faithfully, to honour His Word, and to walk together as a caring church family.</p><p>Every Sunday we gather to worship, open the Scriptures, and pray for one another. Throughout the week, we continue that fellowship in Home Groups and in practical service across our community. We would be honoured to welcome you in person very soon.</p>'
+  ),
+  (
+    'about-history',
+    'Our History',
+    '<p><strong>TODO: Church leadership to confirm exact founding year, early venue, and key milestones.</strong></p><p>Open Heavens Christian Centre began with a small gathering of believers in North London committed to prayer, faithful Bible teaching, and caring for neighbours in Edgware.</p><p>Over the years, the church has grown into a multi-generational fellowship serving Edgware, Barnet, and Harrow through Sunday worship, Young Saints children’s ministry, midweek Home Groups, and compassionate local outreach as a registered UK charity (No. 1138247).</p>'
+  )
+on conflict (slug) do nothing;

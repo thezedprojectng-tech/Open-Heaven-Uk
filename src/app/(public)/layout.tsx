@@ -3,15 +3,17 @@ import { Header } from '@/components/global/Header';
 import { Footer } from '@/components/global/Footer';
 import { CookieBanner } from '@/components/global/CookieBanner';
 import { SmoothScrollProvider } from '@/components/global/SmoothScrollProvider';
-import { getSiteSettings, getServiceTimes, getMinistries, getBlogPosts } from '@/lib/data/db';
+import { VisitCounterTracker } from '@/components/global/VisitCounterTracker';
+import { getSiteSettings, getServiceTimes, getMinistries, getBlogPosts, getTotalVisits } from '@/lib/data/db';
 import { mockSiteSettings } from '@/lib/data/mock-data';
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
-  const [fetchedSettings, serviceTimes, ministries, blogPosts] = await Promise.all([
+  const [fetchedSettings, serviceTimes, ministries, blogPosts, totalVisits] = await Promise.all([
     getSiteSettings(),
     getServiceTimes(),
     getMinistries(),
     getBlogPosts(5),
+    getTotalVisits(),
   ]);
 
   const settings = fetchedSettings || mockSiteSettings;
@@ -41,6 +43,7 @@ export default async function PublicLayout({ children }: { children: React.React
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <SmoothScrollProvider>
+        <VisitCounterTracker />
         <Header serviceTimes={serviceTimes} settings={settings} />
         <div className="flex-1 flex flex-col">{children}</div>
         <Footer
@@ -48,6 +51,7 @@ export default async function PublicLayout({ children }: { children: React.React
           serviceTimes={serviceTimes}
           ministries={ministries}
           blogPosts={blogPosts}
+          totalVisits={totalVisits}
         />
         <CookieBanner />
       </SmoothScrollProvider>

@@ -25,20 +25,18 @@ interface HeaderProps {
 }
 
 const ABOUT_DROPDOWN_ITEMS = [
-  { href: '/about', label: 'About Us' },
-  { href: '/im-new', label: "Join Us / I'm New" },
-  { href: '/discipleship', label: 'Discipleship' },
-  { href: '/evangelism', label: 'Evangelism' },
-  { href: '/missions', label: 'Missions' },
-  { href: '/prayer-ministry', label: 'Prayer Ministry' },
+  { href: '/about/history', label: 'Our History' },
+  { href: '/about#vision-mission', label: 'Vision and Mission' },
+  { href: '/about#core-values', label: 'Core Values' },
+  { href: '/about#leadership', label: 'Leadership' },
+  { href: '/im-new', label: "I'm New" },
 ];
 
 const NAV_LINKS_AFTER_ABOUT = [
+  { href: '/services', label: 'Services' },
   { href: '/ministries', label: 'Ministries' },
   { href: '/events', label: 'Events' },
   { href: '/watch', label: 'Watch' },
-  { href: '/gallery', label: 'Gallery' },
-  { href: '/blog', label: 'Blog' },
   { href: '/contact', label: 'Contact' },
 ];
 
@@ -88,11 +86,7 @@ export function Header({ settings }: HeaderProps) {
 
   const isAboutActive =
     pathname.startsWith('/about') ||
-    pathname.startsWith('/im-new') ||
-    pathname.startsWith('/discipleship') ||
-    pathname.startsWith('/evangelism') ||
-    pathname.startsWith('/missions') ||
-    pathname.startsWith('/prayer-ministry');
+    pathname.startsWith('/im-new');
 
   return (
     <header className="sticky top-0 z-50 w-full pt-2 sm:pt-3 pb-2 px-3 sm:px-6 pointer-events-none">

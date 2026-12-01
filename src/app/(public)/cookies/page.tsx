@@ -21,13 +21,13 @@ export default async function CookiesPage() {
     >
       {hasRichHtml ? (
         <article
-          className="max-w-4xl border border-border rounded-lg p-6 sm:p-10 bg-card space-y-4 text-sm text-muted-foreground leading-relaxed prose prose-sm"
+          className="max-w-4xl border border-line rounded-2xl p-6 sm:p-10 bg-surface/60 space-y-4 font-body text-sm sm:text-base text-muted leading-relaxed prose prose-sm"
           dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(page!.content) }}
         />
       ) : (
-      <article className="max-w-4xl border border-border rounded-lg p-6 sm:p-10 bg-card space-y-6 text-sm text-muted-foreground leading-relaxed">
+      <article className="max-w-4xl border border-line rounded-2xl p-6 sm:p-10 bg-surface/60 space-y-6 font-body text-sm sm:text-base text-muted leading-relaxed shadow-xs">
         <section className="space-y-2">
-          <h2 className="text-base font-bold text-foreground">1. What Are Cookies?</h2>
+          <h2 className="font-display text-lg font-bold text-ink tracking-tight">1. What Are Cookies?</h2>
           <p>
             Cookies are small text files placed on your computer or mobile device when you browse a
             website. They help the site recognize your device and remember your choices.
@@ -35,7 +35,7 @@ export default async function CookiesPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-base font-bold text-foreground">2. Cookies We Use</h2>
+          <h2 className="font-display text-lg font-bold text-ink tracking-tight">2. Cookies We Use</h2>
           <p>
             We only use essential functional cookies (such as remembering your consent preferences
             and securing admin sessions). We do not run invasive behavioral tracking or cross-site
@@ -44,7 +44,7 @@ export default async function CookiesPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-base font-bold text-foreground">3. Managing Your Choices</h2>
+          <h2 className="font-display text-lg font-bold text-ink tracking-tight">3. Managing Your Choices</h2>
           <p>
             You can configure your web browser to reject cookies or alert you when cookies are being
             sent. If you disable essential cookies, some sections of the website may not function

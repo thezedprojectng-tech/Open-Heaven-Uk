@@ -1,45 +1,70 @@
 import React from 'react';
 import { Breadcrumbs, BreadcrumbItem } from './Breadcrumbs';
+import { ComeAsYouAreBanner } from '@/components/home/ComeAsYouAreBanner';
 import { cn } from '@/lib/utils';
 
 interface PageShellProps {
   title: string;
   description?: string;
+  kicker?: string;
   breadcrumbs?: BreadcrumbItem[];
   actions?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
+  showBanner?: boolean;
 }
 
 export function PageShell({
   title,
   description,
+  kicker,
   breadcrumbs,
   actions,
   children,
   className,
+  showBanner = true,
 }: PageShellProps) {
+  const derivedKicker =
+    kicker ||
+    (breadcrumbs && breadcrumbs.length > 0
+      ? breadcrumbs[breadcrumbs.length - 1].label
+      : undefined);
+
   return (
-    <main id="main-content" className="flex-1 py-8 sm:py-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumbs items={breadcrumbs} />}
+    <main id="main-content" className="flex-1 flex flex-col bg-paper">
+      {/* Editorial Header Band matching Home, Events, Watch & Contact */}
+      <section className="w-full pt-4 sm:pt-8 pb-10 sm:pb-14 border-b border-line">
+        <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
+          {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumbs items={breadcrumbs} />}
 
-        <header className="border-b border-border pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-2">
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-              {title}
-            </h1>
-            {description && (
-              <p className="text-base sm:text-lg text-muted-foreground max-w-3xl leading-relaxed">
-                {description}
-              </p>
-            )}
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div className="space-y-3 max-w-4xl">
+              {derivedKicker && (
+                <span className="font-mono-meta text-xs font-semibold text-accent tracking-widest uppercase block">
+                  {derivedKicker}
+                </span>
+              )}
+              <h1 className="font-display font-bold text-ink text-[clamp(2.25rem,5vw,4rem)] leading-[1.08] tracking-tight">
+                {title}
+                <span className="block w-12 h-[3px] rounded-full bg-[var(--red)] mt-4" aria-hidden="true" />
+              </h1>
+              {description && (
+                <p className="font-body text-base sm:text-lg text-muted max-w-2xl leading-relaxed pt-1">
+                  {description}
+                </p>
+              )}
+            </div>
+            {actions && <div className="flex items-center gap-3 shrink-0">{actions}</div>}
           </div>
-          {actions && <div className="flex items-center gap-3">{actions}</div>}
-        </header>
+        </div>
+      </section>
 
-        <div className={cn('pt-4', className)}>{children}</div>
+      {/* Main Content */}
+      <div className={cn('max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 w-full flex-1', className)}>
+        {children}
       </div>
+
+      {showBanner && <ComeAsYouAreBanner />}
     </main>
   );
 }

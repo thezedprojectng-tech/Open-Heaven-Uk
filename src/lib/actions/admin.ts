@@ -958,6 +958,7 @@ const siteSettingsSchema = z.object({
   social_instagram: z.string().optional().default(''),
   social_youtube: z.string().optional().default(''),
   social_twitter: z.string().optional().default(''),
+  visit_starting_count: z.coerce.number().int().min(0).optional().default(0),
 });
 
 export async function updateSiteSettingsAction(data: z.infer<typeof siteSettingsSchema>) {

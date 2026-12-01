@@ -3,7 +3,8 @@
 import React, { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Church, Lock, Mail, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import Image from 'next/image';
+import { Lock, Mail, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { AdminButton } from '@/components/admin/AdminButton';
 import { AdminField, ADMIN_INPUT_CLASS } from '@/components/admin/AdminField';
 import { loginAction, requestPasswordResetAction } from '@/lib/actions/auth';
@@ -72,9 +73,14 @@ function LoginFormContent() {
     <div className="flex-1 flex items-center justify-center p-4">
       <div className="w-full max-w-md admin-card p-8 space-y-6">
         <div className="text-center space-y-2">
-          <div className="inline-flex w-12 h-12 rounded-[12px] bg-[var(--a-primary-soft)] text-[var(--a-primary)] items-center justify-center">
-            <Church className="w-6 h-6" aria-hidden="true" />
-          </div>
+          <Image
+            src="/the-redeemed-christian-church-of-god.webp"
+            alt="Open Heavens Christian Centre"
+            width={48}
+            height={48}
+            className="w-12 h-12 object-contain mx-auto rounded-sm"
+            priority
+          />
           <h1 className="text-[22px] font-bold text-[var(--a-ink)] admin-page-title">
             {mode === 'login' ? 'Open Heavens Staff Login' : 'Reset Staff Password'}
           </h1>

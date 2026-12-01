@@ -70,6 +70,7 @@ export async function getAdminDashboardData() {
       latestSermon: mockSermons[0] || null,
       upcomingEvents: mockEvents.slice(0, 5),
       recentActivity: [] as AuditLogEntry[],
+      totalVisits: null as number | null,
     };
   }
 
@@ -84,6 +85,8 @@ export async function getAdminDashboardData() {
     { data: latestSermon },
     { data: upcomingEvents },
     { data: recentActivity },
+    { data: siteStats },
+    { data: siteSettingsRow },
   ] = await Promise.all([
     supabase.from('form_submissions').select('*', { count: 'exact', head: true }).eq('status', 'new'),
     supabase
@@ -111,7 +114,14 @@ export async function getAdminDashboardData() {
       .select('*')
       .order('created_at', { ascending: false })
       .limit(8),
+    supabase.from('site_stats').select('total_visits').eq('id', 1).maybeSingle(),
+    supabase.from('site_settings').select('visit_starting_count').eq('id', 1).maybeSingle(),
   ]);
+
+  const totalVisits =
+    siteStats && typeof siteStats.total_visits === 'number'
+      ? Math.max(0, siteStats.total_visits + (siteSettingsRow?.visit_starting_count || 0))
+      : null;
 
   return {
     newSubmissionsCount: newSubmissionsCount || 0,
@@ -121,6 +131,7 @@ export async function getAdminDashboardData() {
     latestSermon: (latestSermon as Sermon | null) || null,
     upcomingEvents: (upcomingEvents as EventItem[]) || [],
     recentActivity: (recentActivity as AuditLogEntry[]) || [],
+    totalVisits,
   };
 }
 

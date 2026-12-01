@@ -8,18 +8,18 @@ interface LeaderCardProps {
 
 export function LeaderCard({ leader }: LeaderCardProps) {
   return (
-    <article className="border border-border rounded-lg p-6 bg-card text-card-foreground flex flex-col items-start gap-4">
+    <article className="border border-line rounded-2xl p-6 sm:p-7 bg-surface/60 text-ink flex flex-col items-start gap-4 shadow-xs">
       {/* Photo Placeholder */}
-      <div className="w-20 h-20 rounded-full border border-border bg-muted flex items-center justify-center text-muted-foreground">
-        <User className="h-10 w-10" aria-hidden="true" />
+      <div className="w-20 h-20 rounded-2xl border border-line bg-paper flex items-center justify-center text-muted">
+        <User className="h-9 w-9" aria-hidden="true" />
       </div>
 
       <div className="space-y-1">
-        <h3 className="text-lg font-bold text-foreground">{leader.name}</h3>
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <h3 className="font-display text-lg font-bold text-ink tracking-tight">{leader.name}</h3>
+        <p className="font-mono-meta text-xs font-semibold uppercase tracking-wider text-accent">
           {leader.role}
         </p>
-        <p className="text-sm text-muted-foreground leading-relaxed pt-2">{leader.bio}</p>
+        <p className="font-body text-sm text-muted leading-relaxed pt-2">{leader.bio}</p>
       </div>
     </article>
   );

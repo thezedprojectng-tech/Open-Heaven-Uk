@@ -9,6 +9,7 @@ interface FooterProps {
   serviceTimes: ServiceTime[];
   ministries?: Ministry[];
   blogPosts?: BlogPost[];
+  totalVisits?: number | null;
 }
 
 export function Footer({
@@ -16,6 +17,7 @@ export function Footer({
   serviceTimes,
   ministries = [],
   blogPosts = [],
+  totalVisits = null,
 }: FooterProps) {
   const currentYear = new Date().getFullYear();
   const addressLine = settings
@@ -189,11 +191,17 @@ export function Footer({
 
         {/* Bottom Bar */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-on-dark">
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
             <span className="w-2 h-2 rounded-full bg-accent" aria-hidden="true" />
             <span>
               © {currentYear} {settings?.church_name || 'Open Heavens Christian Centre'}. All rights reserved.
             </span>
+            {typeof totalVisits === 'number' && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{totalVisits.toLocaleString('en-GB')} visits</span>
+              </>
+            )}
           </div>
 
           <div className="flex items-center gap-4 text-muted-on-dark">

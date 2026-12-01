@@ -5,20 +5,23 @@ import {
   getUpcomingEvents,
   getSermons,
   getLeaders,
+  getMinistries,
+  getPageContent,
 } from '@/lib/data/db';
 import { HomeHero } from '@/components/home/HomeHero';
 import {
-  HomeAboutSection,
+  HomeHistorySection,
   HomeVisionSection,
   HomeMissionSection,
-  HomeValuesSection,
-  HomePastorateSection,
+  HomeCoreDetailsSection,
+  HomeChurchServiceSection,
   HomeWeeklyActivitiesSection,
+  HomeMinistriesSection,
+  HomePastorateSection,
   HomeGiveSection,
 } from '@/components/home/HomeStructureSections';
 import { EventsShowcaseSection } from '@/components/home/EventsShowcaseSection';
 import { MediaSermonSection } from '@/components/home/MediaSermonSection';
-import { ScriptureQuoteBanner } from '@/components/home/ScriptureQuoteBanner';
 
 export const metadata: Metadata = {
   title: 'Open Heavens Christian Centre | Church in Edgware, London',
@@ -27,13 +30,15 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [settings, serviceTimes, upcomingEvents, sermons, leaders] =
+  const [settings, serviceTimes, upcomingEvents, sermons, leaders, ministries, pastorMessagePage] =
     await Promise.all([
       getSiteSettings(),
       getServiceTimes(),
       getUpcomingEvents(3),
       getSermons(),
       getLeaders(),
+      getMinistries(),
+      getPageContent('home_pastor_message'),
     ]);
 
   const latestSermon = sermons && sermons.length > 0 ? sermons[0] : null;
@@ -41,34 +46,37 @@ export default async function HomePage() {
 
   return (
     <main id="main-content" className="flex-1 flex flex-col bg-paper">
-      {/* 1. HERO: Three static panels (Welcome, Sunday Worship, Grow Together) */}
+      {/* a. HERO: 3 static panels (Welcome, Sunday Service, Grow Together) */}
       <HomeHero settings={settings} serviceTimes={serviceTimes} />
 
-      {/* 2. ABOUT US: Pastor & spouse photo beside welcome paragraph + Read more */}
-      <HomeAboutSection seniorLeader={seniorLeader} />
+      {/* b. CHURCH HISTORY: 3 to 4 sentences + "Read our story" link to /about/history */}
+      <HomeHistorySection />
 
-      {/* 3. VISION: One sentence */}
+      {/* c. VISION OF THE CHURCH: one sentence + short mission list (6 items) */}
       <HomeVisionSection />
-
-      {/* 4. MISSION: "We are committed to" with six items */}
       <HomeMissionSection />
 
-      {/* 5. CORE VALUES: Seven numbered values with Bible references */}
-      <HomeValuesSection />
+      {/* d. CORE DETAILS: address, phones, email, charity number, directions link */}
+      <HomeCoreDetailsSection settings={settings} />
 
-      {/* 6. WORD FROM THE PASTORATE: Portrait, message, name & title */}
-      <HomePastorateSection seniorLeader={seniorLeader} />
+      {/* e. CHURCH SERVICE: Sunday time and place from service_times + "Plan your visit" */}
+      <HomeChurchServiceSection serviceTimes={serviceTimes} />
 
-      {/* 7. WEEKLY ACTIVITIES: Programmes with day, time, venue + conditional Join online */}
+      {/* f. WEEKLY ACTIVITIES: all recurring programmes + conditional Join online */}
       <HomeWeeklyActivitiesSection serviceTimes={serviceTimes} />
 
-      {/* 8. UPCOMING EVENTS (next 3), LATEST SERMON, AND GIVE SECTION */}
-      <EventsShowcaseSection events={upcomingEvents.slice(0, 3)} />
-      <MediaSermonSection latestSermon={latestSermon} />
+      {/* g. MINISTRIES: 6 featured + "View all" */}
+      <HomeMinistriesSection ministries={ministries} />
+
+      {/* h. HIS MESSAGE: pastor portrait, short message, name and title (pages key home_pastor_message) */}
+      <HomePastorateSection seniorLeader={seniorLeader} pastorMessagePage={pastorMessagePage} />
+
+      {/* i. GIVING: short line, Gift Aid mention, button to /give */}
       <HomeGiveSection />
 
-      {/* 9. ONE SCRIPTURE LINE TO CLOSE */}
-      <ScriptureQuoteBanner />
+      {/* j. UPCOMING EVENTS (3) AND LATEST SERMON */}
+      <EventsShowcaseSection events={upcomingEvents.slice(0, 3)} />
+      <MediaSermonSection latestSermon={latestSermon} />
     </main>
   );
 }

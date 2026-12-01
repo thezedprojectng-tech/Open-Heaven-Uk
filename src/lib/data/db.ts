@@ -481,3 +481,35 @@ export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> 
     return null;
   }
 }
+
+/**
+ * Fetch total public visits from site_stats + optional starting count from site_settings.
+ * Returns null if the database is unreachable or in mock mode so the UI hides the counter
+ * rather than displaying a made-up number.
+ */
+export async function getTotalVisits(): Promise<number | null> {
+  if (shouldUseMock() || !hasValidSupabaseEnv()) {
+    return null;
+  }
+
+  try {
+    const supabase = await createClient();
+    const [{ data: stats, error: statsError }, { data: settings }] = await Promise.all([
+      supabase.from('site_stats').select('total_visits').eq('id', 1).maybeSingle(),
+      supabase.from('site_settings').select('visit_starting_count').eq('id', 1).maybeSingle(),
+    ]);
+
+    if (statsError || !stats || typeof stats.total_visits !== 'number') {
+      return null;
+    }
+
+    const startingCount =
+      settings && typeof settings.visit_starting_count === 'number'
+        ? settings.visit_starting_count
+        : 0;
+
+    return Math.max(0, stats.total_visits + startingCount);
+  } catch {
+    return null;
+  }
+}

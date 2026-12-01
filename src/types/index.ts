@@ -35,6 +35,7 @@ export interface SiteSettings {
   safeguarding_lead_name: string;
   safeguarding_lead_email: string;
   safeguarding_policy_url: string;
+  visit_starting_count?: number;
 }
 
 export interface ServiceTime {

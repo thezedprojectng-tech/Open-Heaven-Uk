@@ -34,7 +34,7 @@ export function HomeHero({ settings, serviceTimes }: HomeHeroProps) {
     },
     {
       tag: `02 — SUNDAYS AT ${serviceTimeText}`,
-      title: 'Sunday Worship',
+      title: 'Sunday Service',
       description: `Join us every Sunday at ${serviceTimeText} at ${locationText} for heartfelt worship, biblical teaching, and Young Saints for children.`,
       ctaLabel: 'What to expect',
       ctaHref: '/im-new#what-to-expect',

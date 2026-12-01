@@ -33,27 +33,27 @@ export function GroupRow({ group }: GroupRowProps) {
   }
 
   return (
-    <article className="border border-border rounded-lg bg-card p-4 sm:p-6 space-y-4">
+    <article className="border border-line rounded-2xl bg-surface/60 p-5 sm:p-6 space-y-4 shadow-xs">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-muted text-muted-foreground uppercase tracking-wide">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="font-mono-meta text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-paper border border-line text-accent uppercase tracking-wider">
               {group.area}
             </span>
-            <h3 className="text-lg font-bold text-foreground">{group.name}</h3>
+            <h3 className="font-display text-lg font-bold text-ink tracking-tight">{group.name}</h3>
           </div>
-          <p className="text-sm text-muted-foreground">{group.description}</p>
-          <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground pt-1">
-            <span className="flex items-center gap-1">
-              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+          <p className="font-body text-sm text-muted">{group.description}</p>
+          <div className="flex flex-wrap items-center gap-4 text-xs text-muted font-mono pt-1">
+            <span className="flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               {group.day_of_week}s at {group.meeting_time}
             </span>
-            <span className="flex items-center gap-1">
-              <User className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="flex items-center gap-1.5">
+              <User className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               Leader: {group.leader_name}
             </span>
-            <span className="flex items-center gap-1">
-              <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="flex items-center gap-1.5">
+              <MapPin className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               Area: {group.area} (Address sent upon contact)
             </span>
           </div>

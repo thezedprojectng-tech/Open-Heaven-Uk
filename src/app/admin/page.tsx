@@ -183,6 +183,16 @@ export default async function AdminDashboardPage({
           tone="teal"
           icon={<Video className="w-5 h-5" aria-hidden="true" />}
         />
+        {typeof data.totalVisits === 'number' && (
+          <StatCard
+            href="/admin/settings"
+            label="Site Visits"
+            value={data.totalVisits.toLocaleString('en-GB')}
+            detail="Session visits recorded"
+            tone="blue"
+            icon={<Activity className="w-5 h-5" aria-hidden="true" />}
+          />
+        )}
       </section>
 
       {/* Quick Actions (4 buttons, inline left icons, no duplicates) */}

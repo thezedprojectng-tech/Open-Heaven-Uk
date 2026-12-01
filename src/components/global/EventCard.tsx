@@ -11,39 +11,39 @@ interface EventCardProps {
 
 export function EventCard({ event }: EventCardProps) {
   return (
-    <article className="border border-border rounded-lg p-6 bg-card text-card-foreground flex flex-col justify-between hover:border-foreground/30 transition-colors">
+    <article className="border border-line rounded-2xl p-6 sm:p-7 bg-surface/60 text-ink flex flex-col justify-between hover:border-accent/40 transition-colors shadow-xs">
       <div className="space-y-3">
-        <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
-          <span className="flex items-center gap-1">
+        <div className="flex items-center justify-between text-xs font-mono font-semibold text-accent">
+          <span className="flex items-center gap-1.5">
             <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
             {formatDate(event.date)}
           </span>
-          <span className="flex items-center gap-1">
+          <span className="flex items-center gap-1.5 text-muted">
             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
             {event.start_time} - {event.end_time}
           </span>
         </div>
 
-        <h3 className="text-xl font-bold text-foreground">
-          <Link href={`/events/${event.slug}`} className="hover:underline">
+        <h3 className="font-display text-xl font-bold text-ink tracking-tight">
+          <Link href={`/events/${event.slug}`} className="hover:text-accent transition-colors">
             {event.title}
           </Link>
         </h3>
 
-        <p className="text-sm text-muted-foreground line-clamp-3 leading-relaxed">
+        <p className="font-body text-sm text-muted line-clamp-3 leading-relaxed">
           {event.description}
         </p>
 
-        <div className="flex items-center gap-1 text-xs text-muted-foreground pt-2">
-          <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+        <div className="flex items-center gap-1.5 text-xs text-muted pt-2 font-mono">
+          <MapPin className="h-3.5 w-3.5 text-accent shrink-0" aria-hidden="true" />
           <span>{event.venue}</span>
         </div>
       </div>
 
-      <div className="mt-6 pt-4 border-t border-border flex items-center justify-between">
+      <div className="mt-6 pt-4 border-t border-line flex items-center justify-between">
         <Link
           href={`/events/${event.slug}`}
-          className="text-xs font-medium text-foreground hover:underline"
+          className="text-xs font-semibold text-ink hover:text-accent transition-colors"
         >
           Event details →
         </Link>

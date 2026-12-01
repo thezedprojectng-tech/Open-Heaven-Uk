@@ -76,6 +76,7 @@ export function SettingsManager({
         social_instagram: settings.social_instagram || '',
         social_youtube: settings.social_youtube || '',
         social_twitter: settings.social_twitter || '',
+        visit_starting_count: settings.visit_starting_count ?? 0,
       });
       if (!res.success) {
         setToast({ id: Date.now().toString(), type: 'error', message: res.error || 'Save failed.' });
@@ -292,6 +293,25 @@ export function SettingsManager({
                 required
                 value={settings.charity_number}
                 onChange={(e) => setSettings({ ...settings, charity_number: e.target.value })}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </AdminField>
+            <AdminField
+              label="Visit Counter Starting Count (Optional)"
+              htmlFor="st-visit-start"
+              helper="Leave at 0 to count only new visits, or enter genuine historical visits from a previous site."
+            >
+              <input
+                id="st-visit-start"
+                type="number"
+                min={0}
+                value={settings.visit_starting_count ?? 0}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    visit_starting_count: Math.max(0, Number.parseInt(e.target.value || '0', 10) || 0),
+                  })
+                }
                 className={ADMIN_INPUT_CLASS}
               />
             </AdminField>

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
@@ -20,7 +21,6 @@ import {
   ShieldAlert,
   ClipboardList,
   LogOut,
-  Church,
   X,
   PanelLeftClose,
   PanelLeftOpen,
@@ -199,9 +199,14 @@ export function Sidebar({
           className="flex items-center gap-2.5 min-w-0"
           title="Open Heavens Staff Portal"
         >
-          <span className="w-9 h-9 rounded-[8px] bg-[var(--a-primary)] text-white flex items-center justify-center shrink-0">
-            <Church className="w-5 h-5" aria-hidden="true" />
-          </span>
+          <Image
+            src="/the-redeemed-christian-church-of-god.webp"
+            alt="Open Heavens Christian Centre"
+            width={36}
+            height={36}
+            className="w-9 h-9 object-contain shrink-0 rounded-sm"
+            priority
+          />
           {!isCompact && (
             <div className="min-w-0">
               <p className="text-[15px] font-bold text-[var(--a-ink)] leading-tight truncate">
