@@ -19,6 +19,7 @@ import {
 import { MediaPicker } from '@/components/admin/MediaPicker';
 import { TiptapEditor } from '@/components/admin/TiptapEditor';
 import { saveBlogPostAction, deleteBlogPostAction } from '@/lib/actions/admin';
+import { scrollToFirstAdminError } from '@/lib/validation/admin-errors';
 
 const PAGE_SIZE = 10;
 
@@ -52,6 +53,7 @@ export function BlogManager({
   const [deleteTarget, setDeleteTarget] = useState<BlogPost | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -70,6 +72,12 @@ export function BlogManager({
 
   function updateField<K extends keyof BlogPost>(key: K, value: BlogPost[K]) {
     setCurrent((prev) => ({ ...prev, [key]: value }));
+    setFieldErrors((prev) => {
+      if (!prev[key as string]) return prev;
+      const next = { ...prev };
+      delete next[key as string];
+      return next;
+    });
     setIsDirty(true);
   }
 
@@ -78,43 +86,41 @@ export function BlogManager({
       ...EMPTY_POST,
       published_at: new Date().toISOString().split('T')[0],
     });
+    setFieldErrors({});
     setIsDirty(false);
     setDrawerOpen(true);
   }
 
   function openEdit(post: BlogPost) {
     setCurrent({ ...post });
+    setFieldErrors({});
     setIsDirty(false);
     setDrawerOpen(true);
   }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    if (!current.title?.trim() || !current.excerpt?.trim() || !current.cover_image_alt?.trim()) {
-      setToast({
-        id: Date.now().toString(),
-        type: 'error',
-        message: 'Title, excerpt, and cover image alt text are required.',
-      });
-      return;
-    }
-
+    setFieldErrors({});
     setSaving(true);
     try {
       const res = await saveBlogPostAction({
         id: current.id,
-        title: current.title.trim(),
+        title: current.title?.trim() || '',
         slug: current.slug?.trim() || '',
-        excerpt: current.excerpt.trim(),
-        content: current.content || '<p></p>',
+        excerpt: current.excerpt?.trim() || '',
+        content: current.content || '',
         cover_image_url: current.cover_image_url || '',
-        cover_image_alt: current.cover_image_alt.trim(),
+        cover_image_alt: current.cover_image_alt?.trim() || '',
         author_name: current.author_name?.trim() || 'Pastoral Team',
         published_at: current.published_at || new Date().toISOString().split('T')[0],
         status: (current.status as 'draft' | 'published') || 'draft',
       });
 
       if (!res.success) {
+        if (res.fieldErrors) {
+          setFieldErrors(res.fieldErrors);
+          scrollToFirstAdminError();
+        }
         setToast({
           id: Date.now().toString(),
           type: 'error',
@@ -125,7 +131,7 @@ export function BlogManager({
 
       const generatedSlug =
         current.slug?.trim() ||
-        current.title
+        (current.title || '')
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/(^-|-$)/g, '');
@@ -285,9 +291,9 @@ export function BlogManager({
         title={current.id ? 'Edit Blog Post' : 'New Blog Post'}
         isDirty={isDirty}
       >
-        <form onSubmit={handleSave} className="space-y-6">
+        <form onSubmit={handleSave} noValidate className="space-y-6">
           <AdminFormSection title="Article Details">
-            <AdminField label="Title" required>
+            <AdminField label="Title" required error={fieldErrors.title}>
               <input
                 type="text"
                 value={current.title || ''}
@@ -298,7 +304,7 @@ export function BlogManager({
             </AdminField>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <AdminField label="Author Name" required>
+              <AdminField label="Author Name" required error={fieldErrors.author_name}>
                 <input
                   type="text"
                   value={current.author_name || ''}
@@ -307,7 +313,7 @@ export function BlogManager({
                 />
               </AdminField>
 
-              <AdminField label="Published Date" required>
+              <AdminField label="Published Date" required error={fieldErrors.published_at}>
                 <input
                   type="date"
                   value={current.published_at || ''}
@@ -317,7 +323,7 @@ export function BlogManager({
               </AdminField>
             </div>
 
-            <AdminField label="Status" required>
+            <AdminField label="Status" required error={fieldErrors.status}>
               <select
                 value={current.status || 'draft'}
                 onChange={(e) => updateField('status', e.target.value as 'draft' | 'published')}
@@ -328,7 +334,7 @@ export function BlogManager({
               </select>
             </AdminField>
 
-            <AdminField label="Excerpt" required>
+            <AdminField label="Excerpt" required error={fieldErrors.excerpt}>
               <textarea
                 rows={3}
                 value={current.excerpt || ''}
@@ -349,7 +355,11 @@ export function BlogManager({
                 if (alt) updateField('cover_image_alt', alt);
               }}
             />
-            <AdminField label="Cover Image Alt Text" required>
+            <AdminField
+              label="Cover Image Alt Text"
+              required={current.status === 'published' || Boolean(current.cover_image_url)}
+              error={fieldErrors.cover_image_alt}
+            >
               <input
                 type="text"
                 value={current.cover_image_alt || ''}
@@ -361,10 +371,12 @@ export function BlogManager({
           </AdminFormSection>
 
           <AdminFormSection title="Article Content">
-            <TiptapEditor
-              value={current.content || '<p></p>'}
-              onChange={(html) => updateField('content', html)}
-            />
+            <AdminField label="Body" required error={fieldErrors.content}>
+              <TiptapEditor
+                value={current.content || '<p></p>'}
+                onChange={(html) => updateField('content', html)}
+              />
+            </AdminField>
           </AdminFormSection>
 
           <div className="flex justify-end gap-3 pt-2">

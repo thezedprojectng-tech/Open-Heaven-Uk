@@ -9,6 +9,7 @@ import { StatusBadge } from '@/components/admin/StatusBadge';
 import { AdminToast, ToastMessage } from '@/components/admin/AdminToast';
 import { AdminField, ADMIN_INPUT_CLASS, ADMIN_SELECT_CLASS } from '@/components/admin/AdminField';
 import { inviteUserAction, updateUserRoleAction, toggleUserActiveAction } from '@/lib/actions/admin';
+import { scrollToFirstAdminError } from '@/lib/validation/admin-errors';
 import { Profile } from '@/types';
 
 const PAGE_SIZE = 10;
@@ -23,6 +24,7 @@ export function UsersManager({ initialUsers }: { initialUsers: Profile[] }) {
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [page, setPage] = useState(1);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const filtered = useMemo(() => {
     return users.filter((u) => {
@@ -42,7 +44,17 @@ export function UsersManager({ initialUsers }: { initialUsers: Profile[] }) {
 
   async function handleInvite(e: React.FormEvent) {
     e.preventDefault();
-    if (!inviteEmail || !inviteName) return;
+    setFieldErrors({});
+    if (!inviteName.trim()) {
+      setFieldErrors({ fullName: 'Please enter the staff member’s full name.' });
+      scrollToFirstAdminError();
+      return;
+    }
+    if (!inviteEmail.trim()) {
+      setFieldErrors({ email: 'Please enter a valid email address.' });
+      scrollToFirstAdminError();
+      return;
+    }
     setLoading(true);
     try {
       const res = await inviteUserAction(inviteEmail, inviteName, inviteRole);
@@ -174,26 +186,32 @@ export function UsersManager({ initialUsers }: { initialUsers: Profile[] }) {
       />
 
       {/* Invite Card */}
-      <form onSubmit={handleInvite} className="admin-card p-6 space-y-4">
+      <form onSubmit={handleInvite} noValidate className="admin-card p-6 space-y-4">
         <h2 className="text-[16px] font-semibold text-[var(--a-ink)]">Invite Staff Member</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-          <AdminField label="Full Name" htmlFor="usr-name" required>
+          <AdminField label="Full Name" htmlFor="usr-name" required error={fieldErrors.fullName}>
             <input
               id="usr-name"
               required
               value={inviteName}
-              onChange={(e) => setInviteName(e.target.value)}
+              onChange={(e) => {
+                setInviteName(e.target.value);
+                setFieldErrors((prev) => ({ ...prev, fullName: '' }));
+              }}
               placeholder="Sarah Jenkins"
               className={ADMIN_INPUT_CLASS}
             />
           </AdminField>
-          <AdminField label="Email Address" htmlFor="usr-email" required>
+          <AdminField label="Email Address" htmlFor="usr-email" required error={fieldErrors.email}>
             <input
               id="usr-email"
               type="email"
               required
               value={inviteEmail}
-              onChange={(e) => setInviteEmail(e.target.value)}
+              onChange={(e) => {
+                setInviteEmail(e.target.value);
+                setFieldErrors((prev) => ({ ...prev, email: '' }));
+              }}
               placeholder="sarah@openheavens.org.uk"
               className={ADMIN_INPUT_CLASS}
             />

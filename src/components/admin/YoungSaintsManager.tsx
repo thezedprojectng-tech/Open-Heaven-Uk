@@ -19,6 +19,7 @@ import {
   deleteYoungSaintsClassAction,
   updateSafeguardingLeadAction,
 } from '@/lib/actions/admin';
+import { scrollToFirstAdminError } from '@/lib/validation/admin-errors';
 
 const EMPTY_CLASS: Partial<YoungSaintsClass> = {
   name: '',
@@ -53,6 +54,7 @@ export function YoungSaintsManager({
   const [deleteTarget, setDeleteTarget] = useState<YoungSaintsClass | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -66,23 +68,32 @@ export function YoungSaintsManager({
 
   function updateField<K extends keyof YoungSaintsClass>(key: K, value: YoungSaintsClass[K]) {
     setCurrent((prev) => ({ ...prev, [key]: value }));
+    setFieldErrors((prev) => {
+      if (!prev[key as string]) return prev;
+      const next = { ...prev };
+      delete next[key as string];
+      return next;
+    });
     setIsDirty(true);
   }
 
   function openCreate() {
     setCurrent({ ...EMPTY_CLASS, display_order: classes.length + 1 });
+    setFieldErrors({});
     setIsDirty(false);
     setDrawerOpen(true);
   }
 
   function openEdit(c: YoungSaintsClass) {
     setCurrent(c);
+    setFieldErrors({});
     setIsDirty(false);
     setDrawerOpen(true);
   }
 
   async function handleSaveClass(e: React.FormEvent) {
     e.preventDefault();
+    setFieldErrors({});
     setSaving(true);
     try {
       const res = await saveYoungSaintsClassAction({
@@ -96,6 +107,10 @@ export function YoungSaintsManager({
         display_order: Number(current.display_order || 0),
       });
       if (!res.success) {
+        if (res.fieldErrors) {
+          setFieldErrors(res.fieldErrors);
+          scrollToFirstAdminError();
+        }
         setToast({ id: Date.now().toString(), type: 'error', message: res.error || 'Save failed.' });
         return;
       }
@@ -286,9 +301,9 @@ export function YoungSaintsManager({
           </>
         }
       >
-        <form id="ys-form" onSubmit={handleSaveClass} className="space-y-6">
+        <form id="ys-form" onSubmit={handleSaveClass} noValidate className="space-y-6">
           <AdminFormSection title="Class Details">
-            <AdminField label="Class Name" htmlFor="ys-name" required>
+            <AdminField label="Class Name" htmlFor="ys-name" required error={fieldErrors.name}>
               <input
                 id="ys-name"
                 required
@@ -300,7 +315,7 @@ export function YoungSaintsManager({
             </AdminField>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <AdminField label="Age Range" htmlFor="ys-age" required>
+              <AdminField label="Age Range" htmlFor="ys-age" required error={fieldErrors.age_range}>
                 <input
                   id="ys-age"
                   required
@@ -310,7 +325,7 @@ export function YoungSaintsManager({
                   className={ADMIN_INPUT_CLASS}
                 />
               </AdminField>
-              <AdminField label="Room" htmlFor="ys-room" required>
+              <AdminField label="Room" htmlFor="ys-room" required error={fieldErrors.room}>
                 <input
                   id="ys-room"
                   required
@@ -323,7 +338,7 @@ export function YoungSaintsManager({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <AdminField label="Time" htmlFor="ys-time" required>
+              <AdminField label="Time" htmlFor="ys-time" required error={fieldErrors.time}>
                 <input
                   id="ys-time"
                   required

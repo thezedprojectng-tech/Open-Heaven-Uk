@@ -6,7 +6,10 @@ import { Role } from '@/types';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const isMockMode = process.env.NEXT_PUBLIC_USE_MOCK === 'true';
+  const isMockMode =
+    process.env.NEXT_PUBLIC_USE_MOCK === 'true' ||
+    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   let role: Role = 'super_admin';
   let userName = 'Church Administrator';
   let unreadCount = 0;

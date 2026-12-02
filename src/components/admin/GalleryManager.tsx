@@ -23,6 +23,7 @@ import {
   saveGalleryImageAction,
   deleteGalleryImageAction,
 } from '@/lib/actions/admin';
+import { scrollToFirstAdminError } from '@/lib/validation/admin-errors';
 
 const PAGE_SIZE = 10;
 
@@ -56,6 +57,7 @@ export function GalleryManager({
   const [deleteTarget, setDeleteTarget] = useState<GalleryAlbum | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   // Add image to existing album state
   const [newImgUrl, setNewImgUrl] = useState('');
@@ -78,6 +80,12 @@ export function GalleryManager({
 
   function updateField<K extends keyof GalleryAlbum>(key: K, value: GalleryAlbum[K]) {
     setCurrent((prev) => ({ ...prev, [key]: value }));
+    setFieldErrors((prev) => {
+      if (!prev[key as string]) return prev;
+      const next = { ...prev };
+      delete next[key as string];
+      return next;
+    });
     setIsDirty(true);
   }
 
@@ -86,6 +94,7 @@ export function GalleryManager({
     setNewImgUrl('');
     setNewImgAlt('');
     setNewImgCaption('');
+    setFieldErrors({});
     setIsDirty(false);
     setDrawerOpen(true);
   }
@@ -95,36 +104,33 @@ export function GalleryManager({
     setNewImgUrl('');
     setNewImgAlt('');
     setNewImgCaption('');
+    setFieldErrors({});
     setIsDirty(false);
     setDrawerOpen(true);
   }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    if (!current.title?.trim() || !current.cover_image_alt?.trim()) {
-      setToast({
-        id: Date.now().toString(),
-        type: 'error',
-        message: 'Title and cover image alt text are required.',
-      });
-      return;
-    }
-
+    setFieldErrors({});
     setSaving(true);
     try {
       const res = await saveGalleryAlbumAction({
         id: current.id,
-        title: current.title.trim(),
+        title: current.title?.trim() || '',
         slug: current.slug?.trim() || '',
         description: current.description || '',
         cover_image_url: current.cover_image_url || '',
-        cover_image_alt: current.cover_image_alt.trim(),
+        cover_image_alt: current.cover_image_alt?.trim() || '',
         event_date: current.event_date || '',
         status: (current.status as 'draft' | 'published') || 'published',
         display_order: Number(current.display_order) || 0,
       });
 
       if (!res.success) {
+        if (res.fieldErrors) {
+          setFieldErrors(res.fieldErrors);
+          scrollToFirstAdminError();
+        }
         setToast({
           id: Date.now().toString(),
           type: 'error',
@@ -135,7 +141,7 @@ export function GalleryManager({
 
       const generatedSlug =
         current.slug?.trim() ||
-        current.title
+        (current.title || '')
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/(^-|-$)/g, '');
@@ -370,9 +376,9 @@ export function GalleryManager({
         title={current.id ? 'Edit Gallery Album' : 'New Gallery Album'}
         isDirty={isDirty}
       >
-        <form onSubmit={handleSave} className="space-y-6">
+        <form onSubmit={handleSave} noValidate className="space-y-6">
           <AdminFormSection title="Album Details">
-            <AdminField label="Album Title" required>
+            <AdminField label="Album Title" required error={fieldErrors.title}>
               <input
                 type="text"
                 value={current.title || ''}
@@ -383,7 +389,7 @@ export function GalleryManager({
             </AdminField>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <AdminField label="Event Date">
+              <AdminField label="Event Date" error={fieldErrors.event_date}>
                 <input
                   type="date"
                   value={current.event_date || ''}
@@ -392,7 +398,7 @@ export function GalleryManager({
                 />
               </AdminField>
 
-              <AdminField label="Status" required>
+              <AdminField label="Status" required error={fieldErrors.status}>
                 <select
                   value={current.status || 'published'}
                   onChange={(e) => updateField('status', e.target.value as 'draft' | 'published')}
@@ -404,7 +410,7 @@ export function GalleryManager({
               </AdminField>
             </div>
 
-            <AdminField label="Description">
+            <AdminField label="Description" error={fieldErrors.description}>
               <textarea
                 rows={3}
                 value={current.description || ''}
@@ -425,7 +431,11 @@ export function GalleryManager({
                 if (alt) updateField('cover_image_alt', alt);
               }}
             />
-            <AdminField label="Cover Image Alt Text" required>
+            <AdminField
+              label="Cover Image Alt Text"
+              required={current.status === 'published' || Boolean(current.cover_image_url)}
+              error={fieldErrors.cover_image_alt}
+            >
               <input
                 type="text"
                 value={current.cover_image_alt || ''}

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { sanitizeRichHtml } from '@/lib/sanitize';
+import { formatAdminActionError } from '@/lib/validation/admin-errors';
 import { revalidatePath } from 'next/cache';
 
 // ==============================================================================
@@ -83,31 +84,43 @@ async function recordAuditLog(
 // 1. EVENTS MANAGEMENT (Editor / Super Admin)
 // ==============================================================================
 
-const eventSchema = z.object({
-  id: z.string().optional(),
-  title: z.string().min(2, 'Title is required'),
-  slug: z.string().optional(),
-  date: z.string().min(8, 'Date is required'),
-  start_time: z.string().min(2, 'Start time is required'),
-  end_time: z.string().min(2, 'End time is required'),
-  venue: z.string().min(2, 'Venue is required'),
-  description: z.string().min(10, 'Description must be at least 10 characters'),
-  image_url: z.string().optional().default(''),
-  image_alt: z.string().min(3, 'Mandatory Alt Text is required for accessibility'),
-  registration_url: z.string().optional().default(''),
-  online_link: z.string().optional().default(''),
-  status: z.enum(['draft', 'published', 'archived']),
-  is_recurring: z.boolean().default(false),
-  recurrence_frequency: z.enum(['weekly', 'monthly']).optional(),
-  recurrence_day: z.string().optional(),
-  recurrence_until: z.string().optional(),
-});
+const eventSchema = z
+  .object({
+    id: z.string().optional(),
+    title: z.string().min(2, 'Please enter an event title (at least 2 characters)'),
+    slug: z.string().optional(),
+    date: z.string().min(8, 'Please choose an event date'),
+    start_time: z.string().min(2, 'Please enter a start time'),
+    end_time: z.string().min(2, 'Please enter an end time'),
+    venue: z.string().min(2, 'Please enter a venue'),
+    description: z.string().min(10, 'Please enter a description (at least 10 characters)'),
+    image_url: z.string().optional().default(''),
+    image_alt: z.string().optional().default(''),
+    registration_url: z.string().optional().default(''),
+    online_link: z.string().optional().default(''),
+    status: z.enum(['draft', 'published', 'archived']),
+    is_recurring: z.boolean().default(false),
+    recurrence_frequency: z.enum(['weekly', 'monthly']).optional(),
+    recurrence_day: z.string().optional(),
+    recurrence_until: z.string().optional(),
+  })
+  .superRefine((val, ctx) => {
+    const hasImage = val.image_url.trim().length > 0;
+    const isPublished = val.status === 'published';
+    if ((isPublished || hasImage) && val.image_alt.trim().length < 3) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['image_alt'],
+        message: 'Please add a short description of the image (alt text).',
+      });
+    }
+  });
 
 export async function saveEventAction(data: z.infer<typeof eventSchema>) {
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('editor');
     const validated = eventSchema.parse(data);
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
 
     const slug =
       validated.slug && validated.slug.trim().length > 0
@@ -181,16 +194,16 @@ export async function saveEventAction(data: z.infer<typeof eventSchema>) {
     revalidatePath('/');
     revalidatePath('/events');
     revalidatePath('/admin/events');
-    return { success: true };
+    return { success: true as const };
   } catch (err: unknown) {
-    return { success: false, error: err instanceof Error ? err.message : 'Failed to save event.' };
+    return formatAdminActionError(err, 'Failed to save event.');
   }
 }
 
 export async function deleteEventAction(id: string) {
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('super_admin');
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
     const { data: existing } = await supabase.from('events').select('*').eq('id', id).single();
     const { error } = await supabase.from('events').delete().eq('id', id);
     if (error) throw error;
@@ -198,16 +211,16 @@ export async function deleteEventAction(id: string) {
     revalidatePath('/');
     revalidatePath('/events');
     revalidatePath('/admin/events');
-    return { success: true };
+    return { success: true as const };
   } catch (err: unknown) {
-    return { success: false, error: err instanceof Error ? err.message : 'Failed to delete event.' };
+    return formatAdminActionError(err, 'Failed to delete event.');
   }
 }
 
 export async function autoArchivePastEventsAction() {
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('editor');
-    if (isMock) return { success: true, archivedCount: 0 };
+    if (isMock) return { success: true as const, archivedCount: 0 };
     const today = new Date().toISOString().split('T')[0];
     const { data, error } = await supabase
       .from('events')
@@ -225,12 +238,9 @@ export async function autoArchivePastEventsAction() {
     revalidatePath('/');
     revalidatePath('/events');
     revalidatePath('/admin/events');
-    return { success: true, archivedCount: data?.length || 0 };
+    return { success: true as const, archivedCount: data?.length || 0 };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to auto-archive past events.',
-    };
+    return formatAdminActionError(err, 'Failed to auto-archive past events.');
   }
 }
 
@@ -238,26 +248,37 @@ export async function autoArchivePastEventsAction() {
 // 2. MINISTRIES MANAGEMENT
 // ==============================================================================
 
-const ministrySchema = z.object({
-  id: z.string().optional(),
-  name: z.string().min(2, 'Ministry name is required'),
-  slug: z.string().optional(),
-  description: z.string().min(10, 'Description is required'),
-  times: z.string().min(2, 'Meeting times are required'),
-  location: z.string().min(2, 'Location is required'),
-  leader_name: z.string().optional().default(''),
-  contact_email: z.string().email('Valid email required').optional().or(z.literal('')),
-  image_url: z.string().optional().default(''),
-  image_alt: z.string().default('Ministry banner'),
-  is_active: z.boolean().default(true),
-  display_order: z.number().default(0),
-});
+const ministrySchema = z
+  .object({
+    id: z.string().optional(),
+    name: z.string().min(2, 'Please enter a ministry name'),
+    slug: z.string().optional(),
+    description: z.string().min(10, 'Please enter a description (at least 10 characters)'),
+    times: z.string().min(2, 'Please enter meeting times'),
+    location: z.string().min(2, 'Please enter a location'),
+    leader_name: z.string().optional().default(''),
+    contact_email: z.string().email('Please enter a valid email address').optional().or(z.literal('')),
+    image_url: z.string().optional().default(''),
+    image_alt: z.string().optional().default(''),
+    is_active: z.boolean().default(true),
+    display_order: z.number().default(0),
+  })
+  .superRefine((val, ctx) => {
+    const hasImage = val.image_url.trim().length > 0;
+    if ((val.is_active || hasImage) && val.image_alt.trim().length < 3) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['image_alt'],
+        message: 'Please add a short description of the image (alt text).',
+      });
+    }
+  });
 
 export async function saveMinistryAction(data: z.infer<typeof ministrySchema>) {
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('editor');
     const validated = ministrySchema.parse(data);
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
 
     const slug =
       validated.slug && validated.slug.trim().length > 0
@@ -298,31 +319,25 @@ export async function saveMinistryAction(data: z.infer<typeof ministrySchema>) {
 
     revalidatePath('/ministries');
     revalidatePath('/admin/ministries');
-    return { success: true };
+    return { success: true as const };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to save ministry.',
-    };
+    return formatAdminActionError(err, 'Failed to save ministry.');
   }
 }
 
 export async function deleteMinistryAction(id: string) {
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('super_admin');
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
     const { data: existing } = await supabase.from('ministries').select('*').eq('id', id).single();
     const { error } = await supabase.from('ministries').delete().eq('id', id);
     if (error) throw error;
     await recordAuditLog(supabase, user, 'DELETE', 'ministries', id, existing);
     revalidatePath('/ministries');
     revalidatePath('/admin/ministries');
-    return { success: true };
+    return { success: true as const };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to delete ministry.',
-    };
+    return formatAdminActionError(err, 'Failed to delete ministry.');
   }
 }
 
@@ -357,7 +372,7 @@ export async function saveHomeGroupAction(data: z.infer<typeof homeGroupSchema>)
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('editor');
     const validated = homeGroupSchema.parse(data);
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
 
     const payload = { ...validated, updated_at: new Date().toISOString() };
 
@@ -393,34 +408,25 @@ export async function saveHomeGroupAction(data: z.infer<typeof homeGroupSchema>)
 
     revalidatePath('/home-groups');
     revalidatePath('/admin/home-groups');
-    return { success: true };
+    return { success: true as const };
   } catch (err: unknown) {
-    if (err instanceof z.ZodError) {
-      return { success: false, error: err.errors[0]?.message || 'Validation error' };
-    }
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to save home group.',
-    };
+    return formatAdminActionError(err, 'Failed to save home group.');
   }
 }
 
 export async function deleteHomeGroupAction(id: string) {
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('super_admin');
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
     const { data: existing } = await supabase.from('home_groups').select('id, name, area').eq('id', id).single();
     const { error } = await supabase.from('home_groups').delete().eq('id', id);
     if (error) throw error;
     await recordAuditLog(supabase, user, 'DELETE', 'home_groups', id, existing);
     revalidatePath('/home-groups');
     revalidatePath('/admin/home-groups');
-    return { success: true };
+    return { success: true as const };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to delete home group.',
-    };
+    return formatAdminActionError(err, 'Failed to delete home group.');
   }
 }
 
@@ -454,7 +460,7 @@ export async function saveSermonAction(data: z.infer<typeof sermonSchema>) {
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('editor');
     const validated = sermonSchema.parse(data);
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
 
     const slug =
       validated.slug && validated.slug.trim().length > 0
@@ -511,22 +517,16 @@ export async function saveSermonAction(data: z.infer<typeof sermonSchema>) {
     revalidatePath('/watch');
     revalidatePath('/messages');
     revalidatePath('/admin/sermons');
-    return { success: true };
+    return { success: true as const };
   } catch (err: unknown) {
-    if (err instanceof z.ZodError) {
-      return { success: false, error: err.errors[0]?.message || 'Validation error' };
-    }
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to save sermon.',
-    };
+    return formatAdminActionError(err, 'Failed to save sermon.');
   }
 }
 
 export async function deleteSermonAction(id: string) {
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('super_admin');
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
     const { data: existing } = await supabase.from('sermons').select('*').eq('id', id).single();
     const { error } = await supabase.from('sermons').delete().eq('id', id);
     if (error) throw error;
@@ -535,12 +535,9 @@ export async function deleteSermonAction(id: string) {
     revalidatePath('/watch');
     revalidatePath('/messages');
     revalidatePath('/admin/sermons');
-    return { success: true };
+    return { success: true as const };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to delete sermon.',
-    };
+    return formatAdminActionError(err, 'Failed to delete sermon.');
   }
 }
 
@@ -563,7 +560,7 @@ export async function saveYoungSaintsClassAction(data: z.infer<typeof youngSaint
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('editor');
     const validated = youngSaintsSchema.parse(data);
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
 
     const payload = { ...validated, updated_at: new Date().toISOString() };
 
@@ -607,19 +604,16 @@ export async function saveYoungSaintsClassAction(data: z.infer<typeof youngSaint
 
     revalidatePath('/young-saints');
     revalidatePath('/admin/young-saints');
-    return { success: true };
+    return { success: true as const };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to save class.',
-    };
+    return formatAdminActionError(err, 'Failed to save class.');
   }
 }
 
 export async function deleteYoungSaintsClassAction(id: string) {
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('super_admin');
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
     const { data: existing } = await supabase
       .from('young_saints_classes')
       .select('*')
@@ -630,12 +624,9 @@ export async function deleteYoungSaintsClassAction(id: string) {
     await recordAuditLog(supabase, user, 'DELETE', 'young_saints_classes', id, existing);
     revalidatePath('/young-saints');
     revalidatePath('/admin/young-saints');
-    return { success: true };
+    return { success: true as const };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to delete class.',
-    };
+    return formatAdminActionError(err, 'Failed to delete class.');
   }
 }
 
@@ -648,7 +639,7 @@ export async function updateSafeguardingLeadAction(name: string, email: string) 
         email: z.string().email(),
       })
       .parse({ name, email });
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
 
     const { data: existing } = await supabase
       .from('site_settings')
@@ -674,12 +665,9 @@ export async function updateSafeguardingLeadAction(name: string, email: string) 
 
     revalidatePath('/safeguarding');
     revalidatePath('/young-saints');
-    return { success: true };
+    return { success: true as const };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to update Safeguarding Lead.',
-    };
+    return formatAdminActionError(err, 'Failed to update Safeguarding Lead.');
   }
 }
 
@@ -687,22 +675,33 @@ export async function updateSafeguardingLeadAction(name: string, email: string) 
 // 6. LEADERS MANAGEMENT
 // ==============================================================================
 
-const leaderSchema = z.object({
-  id: z.string().optional(),
-  name: z.string().min(2, 'Name is required'),
-  role: z.string().min(2, 'Role is required'),
-  bio: z.string().min(10, 'Biography is required'),
-  photo_url: z.string().optional().default(''),
-  photo_alt: z.string().min(3, 'Portrait Alt Text is required'),
-  display_order: z.number().default(0),
-  is_active: z.boolean().default(true),
-});
+const leaderSchema = z
+  .object({
+    id: z.string().optional(),
+    name: z.string().min(2, 'Please enter a leader name'),
+    role: z.string().min(2, 'Please enter a role or title'),
+    bio: z.string().min(10, 'Please enter a short biography (at least 10 characters)'),
+    photo_url: z.string().optional().default(''),
+    photo_alt: z.string().optional().default(''),
+    display_order: z.number().default(0),
+    is_active: z.boolean().default(true),
+  })
+  .superRefine((val, ctx) => {
+    const hasImage = val.photo_url.trim().length > 0;
+    if ((val.is_active || hasImage) && val.photo_alt.trim().length < 3) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['photo_alt'],
+        message: 'Please add a short description of the image (alt text).',
+      });
+    }
+  });
 
 export async function saveLeaderAction(data: z.infer<typeof leaderSchema>) {
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('editor');
     const validated = leaderSchema.parse(data);
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
 
     const payload = { ...validated, updated_at: new Date().toISOString() };
 
@@ -735,31 +734,25 @@ export async function saveLeaderAction(data: z.infer<typeof leaderSchema>) {
 
     revalidatePath('/about');
     revalidatePath('/admin/leaders');
-    return { success: true };
+    return { success: true as const };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to save leader.',
-    };
+    return formatAdminActionError(err, 'Failed to save leader.');
   }
 }
 
 export async function deleteLeaderAction(id: string) {
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('super_admin');
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
     const { data: existing } = await supabase.from('leaders').select('*').eq('id', id).single();
     const { error } = await supabase.from('leaders').delete().eq('id', id);
     if (error) throw error;
     await recordAuditLog(supabase, user, 'DELETE', 'leaders', id, existing);
     revalidatePath('/about');
     revalidatePath('/admin/leaders');
-    return { success: true };
+    return { success: true as const };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to delete leader.',
-    };
+    return formatAdminActionError(err, 'Failed to delete leader.');
   }
 }
 
@@ -779,7 +772,7 @@ export async function savePageAction(slug: string, data: z.infer<typeof pageCont
     const { supabase, user, isMock } = await getAuthenticatedAdmin('editor');
     const validated = pageContentSchema.parse(data);
     const cleanContent = sanitizeRichHtml(validated.content);
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
 
     const { data: existing } = await supabase.from('pages').select('*').eq('slug', slug).single();
     const payload = {
@@ -801,12 +794,9 @@ export async function savePageAction(slug: string, data: z.infer<typeof pageCont
 
     revalidatePath(`/${slug}`);
     revalidatePath('/admin/pages');
-    return { success: true, content: cleanContent };
+    return { success: true as const, content: cleanContent };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to update page.',
-    };
+    return formatAdminActionError(err, 'Failed to update page.');
   }
 }
 
@@ -824,7 +814,7 @@ export async function updateSubmissionAction(
 ) {
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('editor');
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
 
     const { data: existing } = await supabase
       .from('form_submissions')
@@ -838,12 +828,9 @@ export async function updateSubmissionAction(
     await recordAuditLog(supabase, user, 'UPDATE', 'form_submissions', id, existing, updates);
     revalidatePath('/admin/submissions');
     revalidatePath('/admin');
-    return { success: true };
+    return { success: true as const };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to update submission.',
-    };
+    return formatAdminActionError(err, 'Failed to update submission.');
   }
 }
 
@@ -857,25 +844,22 @@ export async function updateSubmissionStatusAction(
 export async function deleteSubmissionAction(id: string) {
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('super_admin');
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
     const { error } = await supabase.from('form_submissions').delete().eq('id', id);
     if (error) throw error;
     await recordAuditLog(supabase, user, 'DELETE', 'form_submissions', id);
     revalidatePath('/admin/submissions');
     revalidatePath('/admin');
-    return { success: true };
+    return { success: true as const };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to delete submission.',
-    };
+    return formatAdminActionError(err, 'Failed to delete submission.');
   }
 }
 
 export async function purgeExpiredSubmissionsAction() {
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('super_admin');
-    if (isMock) return { success: true, deletedCount: 0 };
+    if (isMock) return { success: true as const, deletedCount: 0 };
     const { data, error } = await supabase.rpc('purge_expired_submissions');
     if (error) throw error;
 
@@ -884,19 +868,16 @@ export async function purgeExpiredSubmissionsAction() {
     });
     revalidatePath('/admin/submissions');
     revalidatePath('/admin');
-    return { success: true, deletedCount: Number(data ?? 0) };
+    return { success: true as const, deletedCount: Number(data ?? 0) };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to purge expired submissions.',
-    };
+    return formatAdminActionError(err, 'Failed to purge expired submissions.');
   }
 }
 
 export async function exportSubmissionsCsvAction() {
   try {
     const { supabase, isMock } = await getAuthenticatedAdmin('super_admin');
-    if (isMock) return { success: true, csv: 'id,form_type,status,created_at\n' };
+    if (isMock) return { success: true as const, csv: 'id,form_type,status,created_at\n' };
 
     const { data, error } = await supabase
       .from('form_submissions')
@@ -926,12 +907,9 @@ export async function exportSubmissionsCsvAction() {
       ].join(',');
     });
 
-    return { success: true, csv: [header.join(','), ...rows].join('\n') };
+    return { success: true as const, csv: [header.join(','), ...rows].join('\n') };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to export CSV.',
-    };
+    return formatAdminActionError(err, 'Failed to export CSV.');
   }
 }
 
@@ -965,7 +943,7 @@ export async function updateSiteSettingsAction(data: z.infer<typeof siteSettings
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('super_admin');
     const validated = siteSettingsSchema.parse(data);
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
 
     const { data: existing } = await supabase.from('site_settings').select('*').eq('id', 1).single();
     const { error } = await supabase
@@ -980,12 +958,9 @@ export async function updateSiteSettingsAction(data: z.infer<typeof siteSettings
     revalidatePath('/give');
     revalidatePath('/contact');
     revalidatePath('/admin/settings');
-    return { success: true };
+    return { success: true as const };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to save site settings.',
-    };
+    return formatAdminActionError(err, 'Failed to save site settings.');
   }
 }
 
@@ -1015,7 +990,7 @@ export async function saveServiceTimeAction(data: z.infer<typeof serviceTimeSche
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('super_admin');
     const validated = serviceTimeSchema.parse(data);
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
 
     const payload = { ...validated, updated_at: new Date().toISOString() };
 
@@ -1052,19 +1027,16 @@ export async function saveServiceTimeAction(data: z.infer<typeof serviceTimeSche
     revalidatePath('/', 'layout');
     revalidatePath('/im-new');
     revalidatePath('/admin/settings');
-    return { success: true };
+    return { success: true as const };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to save service time.',
-    };
+    return formatAdminActionError(err, 'Failed to save service time.');
   }
 }
 
 export async function deleteServiceTimeAction(id: string) {
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('super_admin');
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
     const { data: existing } = await supabase
       .from('service_times')
       .select('*')
@@ -1076,12 +1048,9 @@ export async function deleteServiceTimeAction(id: string) {
     revalidatePath('/', 'layout');
     revalidatePath('/im-new');
     revalidatePath('/admin/settings');
-    return { success: true };
+    return { success: true as const };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to delete service time.',
-    };
+    return formatAdminActionError(err, 'Failed to delete service time.');
   }
 }
 
@@ -1104,7 +1073,7 @@ export async function inviteUserAction(
       })
       .parse({ email, fullName, role });
 
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
 
     const adminClient = createAdminClient();
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
@@ -1141,19 +1110,16 @@ export async function inviteUserAction(
     });
 
     revalidatePath('/admin/users');
-    return { success: true, userId: invited.user.id };
+    return { success: true as const, userId: invited.user.id };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to invite user.',
-    };
+    return formatAdminActionError(err, 'Failed to invite user.');
   }
 }
 
 export async function updateUserRoleAction(id: string, newRole: 'super_admin' | 'editor') {
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('super_admin');
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
 
     const { data: existing } = await supabase
       .from('profiles')
@@ -1171,12 +1137,9 @@ export async function updateUserRoleAction(id: string, newRole: 'super_admin' | 
 
     await recordAuditLog(supabase, user, 'UPDATE', 'profiles', id, existing, { role: newRole });
     revalidatePath('/admin/users');
-    return { success: true };
+    return { success: true as const };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to update role.',
-    };
+    return formatAdminActionError(err, 'Failed to update role.');
   }
 }
 
@@ -1186,7 +1149,7 @@ export async function toggleUserActiveAction(id: string, isActive: boolean) {
     if (id === user.id && !isActive) {
       return { success: false, error: 'You cannot deactivate your own account.' };
     }
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
 
     const { data: existing } = await supabase
       .from('profiles')
@@ -1206,12 +1169,9 @@ export async function toggleUserActiveAction(id: string, isActive: boolean) {
       is_active: isActive,
     });
     revalidatePath('/admin/users');
-    return { success: true };
+    return { success: true as const };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to update user status.',
-    };
+    return formatAdminActionError(err, 'Failed to update user status.');
   }
 }
 
@@ -1223,23 +1183,35 @@ export async function deleteUserAction(id: string) {
 // 11. GALLERY MANAGEMENT (Editor / Super Admin)
 // ==============================================================================
 
-const galleryAlbumSchema = z.object({
-  id: z.string().optional(),
-  title: z.string().min(2, 'Album title is required'),
-  slug: z.string().optional(),
-  description: z.string().optional().default(''),
-  cover_image_url: z.string().optional().default(''),
-  cover_image_alt: z.string().min(3, 'Mandatory Alt Text is required for accessibility'),
-  event_date: z.string().optional().default(''),
-  status: z.enum(['draft', 'published']),
-  display_order: z.number().default(0),
-});
+const galleryAlbumSchema = z
+  .object({
+    id: z.string().optional(),
+    title: z.string().min(2, 'Please enter an album title'),
+    slug: z.string().optional(),
+    description: z.string().optional().default(''),
+    cover_image_url: z.string().optional().default(''),
+    cover_image_alt: z.string().optional().default(''),
+    event_date: z.string().optional().default(''),
+    status: z.enum(['draft', 'published']),
+    display_order: z.number().default(0),
+  })
+  .superRefine((val, ctx) => {
+    const hasImage = val.cover_image_url.trim().length > 0;
+    const isPublished = val.status === 'published';
+    if ((isPublished || hasImage) && val.cover_image_alt.trim().length < 3) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['cover_image_alt'],
+        message: 'Please add a short description of the image (alt text).',
+      });
+    }
+  });
 
 export async function saveGalleryAlbumAction(data: z.infer<typeof galleryAlbumSchema>) {
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('editor');
     const validated = galleryAlbumSchema.parse(data);
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
 
     const slug =
       validated.slug && validated.slug.trim().length > 0
@@ -1293,19 +1265,16 @@ export async function saveGalleryAlbumAction(data: z.infer<typeof galleryAlbumSc
 
     revalidatePath('/gallery');
     revalidatePath('/admin/gallery');
-    return { success: true };
+    return { success: true as const };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to save gallery album.',
-    };
+    return formatAdminActionError(err, 'Failed to save gallery album.');
   }
 }
 
 export async function deleteGalleryAlbumAction(id: string) {
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('super_admin');
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
 
     const { data: existing } = await supabase
       .from('gallery_albums')
@@ -1318,12 +1287,9 @@ export async function deleteGalleryAlbumAction(id: string) {
     await recordAuditLog(supabase, user, 'DELETE', 'gallery_albums', id, existing, null);
     revalidatePath('/gallery');
     revalidatePath('/admin/gallery');
-    return { success: true };
+    return { success: true as const };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to delete gallery album.',
-    };
+    return formatAdminActionError(err, 'Failed to delete gallery album.');
   }
 }
 
@@ -1339,7 +1305,7 @@ export async function saveGalleryImageAction(data: z.infer<typeof galleryImageSc
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('editor');
     const validated = galleryImageSchema.parse(data);
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
 
     const { data: inserted, error } = await supabase
       .from('gallery_images')
@@ -1359,19 +1325,16 @@ export async function saveGalleryImageAction(data: z.infer<typeof galleryImageSc
     );
     revalidatePath('/gallery');
     revalidatePath('/admin/gallery');
-    return { success: true, image: inserted };
+    return { success: true as const, image: inserted };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to add gallery image.',
-    };
+    return formatAdminActionError(err, 'Failed to add gallery image.');
   }
 }
 
 export async function deleteGalleryImageAction(id: string) {
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('editor');
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
 
     const { data: existing } = await supabase
       .from('gallery_images')
@@ -1384,12 +1347,9 @@ export async function deleteGalleryImageAction(id: string) {
     await recordAuditLog(supabase, user, 'DELETE', 'gallery_images', id, existing, null);
     revalidatePath('/gallery');
     revalidatePath('/admin/gallery');
-    return { success: true };
+    return { success: true as const };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to delete gallery image.',
-    };
+    return formatAdminActionError(err, 'Failed to delete gallery image.');
   }
 }
 
@@ -1397,25 +1357,37 @@ export async function deleteGalleryImageAction(id: string) {
 // 12. BLOG MANAGEMENT (Editor / Super Admin)
 // ==============================================================================
 
-const blogPostSchema = z.object({
-  id: z.string().optional(),
-  title: z.string().min(3, 'Title is required'),
-  slug: z.string().optional(),
-  excerpt: z.string().min(10, 'Excerpt must be at least 10 characters'),
-  content: z.string().min(10, 'Article content is required'),
-  cover_image_url: z.string().optional().default(''),
-  cover_image_alt: z.string().min(3, 'Mandatory Alt Text is required for accessibility'),
-  author_name: z.string().min(2, 'Author name is required'),
-  published_at: z.string().min(8, 'Published date is required'),
-  status: z.enum(['draft', 'published']),
-});
+const blogPostSchema = z
+  .object({
+    id: z.string().optional(),
+    title: z.string().min(3, 'Please enter an article title (at least 3 characters)'),
+    slug: z.string().optional(),
+    excerpt: z.string().min(10, 'Please enter a short summary (at least 10 characters)'),
+    content: z.string().min(10, 'Please enter the article content'),
+    cover_image_url: z.string().optional().default(''),
+    cover_image_alt: z.string().optional().default(''),
+    author_name: z.string().min(2, 'Please enter an author name'),
+    published_at: z.string().min(8, 'Please choose a published date'),
+    status: z.enum(['draft', 'published']),
+  })
+  .superRefine((val, ctx) => {
+    const hasImage = val.cover_image_url.trim().length > 0;
+    const isPublished = val.status === 'published';
+    if ((isPublished || hasImage) && val.cover_image_alt.trim().length < 3) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['cover_image_alt'],
+        message: 'Please add a short description of the image (alt text).',
+      });
+    }
+  });
 
 export async function saveBlogPostAction(data: z.infer<typeof blogPostSchema>) {
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('editor');
     const validated = blogPostSchema.parse(data);
     const cleanContent = sanitizeRichHtml(validated.content);
-    if (isMock) return { success: true, content: cleanContent };
+    if (isMock) return { success: true as const, content: cleanContent };
 
     const slug =
       validated.slug && validated.slug.trim().length > 0
@@ -1472,19 +1444,16 @@ export async function saveBlogPostAction(data: z.infer<typeof blogPostSchema>) {
     revalidatePath('/blog');
     revalidatePath(`/blog/${slug}`);
     revalidatePath('/admin/blog');
-    return { success: true, content: cleanContent };
+    return { success: true as const, content: cleanContent };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to save blog post.',
-    };
+    return formatAdminActionError(err, 'Failed to save blog post.');
   }
 }
 
 export async function deleteBlogPostAction(id: string) {
   try {
     const { supabase, user, isMock } = await getAuthenticatedAdmin('super_admin');
-    if (isMock) return { success: true };
+    if (isMock) return { success: true as const };
 
     const { data: existing } = await supabase
       .from('blog_posts')
@@ -1498,11 +1467,8 @@ export async function deleteBlogPostAction(id: string) {
     revalidatePath('/');
     revalidatePath('/blog');
     revalidatePath('/admin/blog');
-    return { success: true };
+    return { success: true as const };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to delete blog post.',
-    };
+    return formatAdminActionError(err, 'Failed to delete blog post.');
   }
 }

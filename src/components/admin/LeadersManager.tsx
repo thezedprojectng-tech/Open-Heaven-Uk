@@ -17,6 +17,7 @@ import {
 } from '@/components/admin/AdminField';
 import { MediaPicker } from '@/components/admin/MediaPicker';
 import { saveLeaderAction, deleteLeaderAction } from '@/lib/actions/admin';
+import { scrollToFirstAdminError } from '@/lib/validation/admin-errors';
 
 const PAGE_SIZE = 10;
 
@@ -48,6 +49,7 @@ export function LeadersManager({
   const [deleteTarget, setDeleteTarget] = useState<Leader | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -67,23 +69,32 @@ export function LeadersManager({
 
   function updateField<K extends keyof Leader>(key: K, value: Leader[K]) {
     setCurrent((prev) => ({ ...prev, [key]: value }));
+    setFieldErrors((prev) => {
+      if (!prev[key as string]) return prev;
+      const next = { ...prev };
+      delete next[key as string];
+      return next;
+    });
     setIsDirty(true);
   }
 
   function openCreate() {
     setCurrent({ ...EMPTY_LEADER, display_order: leaders.length + 1 });
+    setFieldErrors({});
     setIsDirty(false);
     setDrawerOpen(true);
   }
 
   function openEdit(l: Leader) {
     setCurrent(l);
+    setFieldErrors({});
     setIsDirty(false);
     setDrawerOpen(true);
   }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    setFieldErrors({});
     setSaving(true);
     try {
       const res = await saveLeaderAction({
@@ -92,11 +103,15 @@ export function LeadersManager({
         role: current.role || '',
         bio: current.bio || '',
         photo_url: current.photo_url || '',
-        photo_alt: current.photo_alt || 'Portrait of leader',
+        photo_alt: current.photo_alt || '',
         display_order: Number(current.display_order || 0),
         is_active: current.is_active !== false,
       });
       if (!res.success) {
+        if (res.fieldErrors) {
+          setFieldErrors(res.fieldErrors);
+          scrollToFirstAdminError();
+        }
         setToast({ id: Date.now().toString(), type: 'error', message: res.error || 'Save failed.' });
         return;
       }
@@ -246,9 +261,9 @@ export function LeadersManager({
           </>
         }
       >
-        <form id="leader-form" onSubmit={handleSave} className="space-y-6">
+        <form id="leader-form" onSubmit={handleSave} noValidate className="space-y-6">
           <AdminFormSection title="Profile">
-            <AdminField label="Full Name" htmlFor="ld-name" required>
+            <AdminField label="Full Name" htmlFor="ld-name" required error={fieldErrors.name}>
               <input
                 id="ld-name"
                 required
@@ -258,7 +273,7 @@ export function LeadersManager({
               />
             </AdminField>
 
-            <AdminField label="Role / Title" htmlFor="ld-role" required>
+            <AdminField label="Role / Title" htmlFor="ld-role" required error={fieldErrors.role}>
               <input
                 id="ld-role"
                 required
@@ -269,7 +284,7 @@ export function LeadersManager({
               />
             </AdminField>
 
-            <AdminField label="Short Bio" htmlFor="ld-bio" required>
+            <AdminField label="Short Bio" htmlFor="ld-bio" required error={fieldErrors.bio}>
               <textarea
                 id="ld-bio"
                 required
@@ -286,12 +301,18 @@ export function LeadersManager({
               label="Portrait Photo"
               value={current.photo_url || ''}
               altValue={current.photo_alt || ''}
+              altError={fieldErrors.photo_alt}
               onChange={(url, alt) => {
                 setCurrent((prev) => ({
                   ...prev,
                   photo_url: url,
                   photo_alt: alt || prev.photo_alt,
                 }));
+                setFieldErrors((prev) => {
+                  const next = { ...prev };
+                  delete next.photo_alt;
+                  return next;
+                });
                 setIsDirty(true);
               }}
             />

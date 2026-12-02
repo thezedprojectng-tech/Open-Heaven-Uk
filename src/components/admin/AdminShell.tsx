@@ -15,6 +15,8 @@ interface AdminShellProps {
   isMockMode: boolean;
 }
 
+const SIDEBAR_STORAGE_KEY = 'ohcc_admin_sidebar_collapsed';
+
 export function AdminShell({
   children,
   role,
@@ -26,19 +28,40 @@ export function AdminShell({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  // Default to collapsed icon rail on tablet widths (768px - 1023px)
+  // Restore saved collapsed state (default expanded on desktop, collapsed on tablet if unset)
   useEffect(() => {
-    const syncWidth = () => {
-      if (window.innerWidth >= 768 && window.innerWidth < 1024) {
+    try {
+      const saved = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+      if (saved === 'true') {
         setCollapsed(true);
-      } else if (window.innerWidth >= 1024) {
-        setCollapsed(false);
+        return;
       }
-    };
-    syncWidth();
-    window.addEventListener('resize', syncWidth);
-    return () => window.removeEventListener('resize', syncWidth);
+      if (saved === 'false') {
+        setCollapsed(false);
+        return;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+
+    if (window.innerWidth >= 768 && window.innerWidth < 1024) {
+      setCollapsed(true);
+    } else {
+      setCollapsed(false);
+    }
   }, []);
+
+  function handleToggleCollapse() {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }
 
   if (pathname === '/admin/login' || pathname === '/admin/reset-password') {
     return (
@@ -55,7 +78,7 @@ export function AdminShell({
         userName={userName}
         unreadCount={unreadCount}
         collapsed={collapsed}
-        onToggleCollapse={() => setCollapsed((prev) => !prev)}
+        onToggleCollapse={handleToggleCollapse}
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
       />
@@ -65,6 +88,8 @@ export function AdminShell({
           role={role}
           userName={userName}
           unreadCount={unreadCount}
+          collapsed={collapsed}
+          onToggleCollapse={handleToggleCollapse}
           onOpenMobileMenu={() => setMobileOpen(true)}
         />
 

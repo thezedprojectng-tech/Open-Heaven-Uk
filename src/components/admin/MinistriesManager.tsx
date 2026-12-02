@@ -17,6 +17,7 @@ import {
 } from '@/components/admin/AdminField';
 import { MediaPicker } from '@/components/admin/MediaPicker';
 import { saveMinistryAction, deleteMinistryAction } from '@/lib/actions/admin';
+import { scrollToFirstAdminError } from '@/lib/validation/admin-errors';
 
 const PAGE_SIZE = 10;
 
@@ -52,6 +53,7 @@ export function MinistriesManager({
   const [deleteTarget, setDeleteTarget] = useState<Ministry | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -71,17 +73,25 @@ export function MinistriesManager({
 
   function updateField<K extends keyof Ministry>(key: K, value: Ministry[K]) {
     setCurrent((prev) => ({ ...prev, [key]: value }));
+    setFieldErrors((prev) => {
+      if (!prev[key as string]) return prev;
+      const next = { ...prev };
+      delete next[key as string];
+      return next;
+    });
     setIsDirty(true);
   }
 
   function openCreate() {
     setCurrent({ ...EMPTY_MINISTRY, display_order: ministries.length + 1 });
+    setFieldErrors({});
     setIsDirty(false);
     setDrawerOpen(true);
   }
 
   function openEdit(m: Ministry) {
     setCurrent(m);
+    setFieldErrors({});
     setIsDirty(false);
     setDrawerOpen(true);
   }
@@ -100,6 +110,7 @@ export function MinistriesManager({
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    setFieldErrors({});
     setSaving(true);
     try {
       const res = await saveMinistryAction({
@@ -112,11 +123,15 @@ export function MinistriesManager({
         leader_name: current.leader_name || '',
         contact_email: current.contact_email || '',
         image_url: current.image_url || '',
-        image_alt: current.image_alt || 'Ministry banner',
+        image_alt: current.image_alt || '',
         is_active: current.is_active !== false,
         display_order: Number(current.display_order || 0),
       });
       if (!res.success) {
+        if (res.fieldErrors) {
+          setFieldErrors(res.fieldErrors);
+          scrollToFirstAdminError();
+        }
         setToast({ id: Date.now().toString(), type: 'error', message: res.error || 'Save failed.' });
         return;
       }
@@ -282,9 +297,9 @@ export function MinistriesManager({
           </>
         }
       >
-        <form id="ministry-form" onSubmit={handleSave} className="space-y-6">
+        <form id="ministry-form" onSubmit={handleSave} noValidate className="space-y-6">
           <AdminFormSection title="Ministry Details">
-            <AdminField label="Ministry Name" htmlFor="min-name" required>
+            <AdminField label="Ministry Name" htmlFor="min-name" required error={fieldErrors.name}>
               <input
                 id="min-name"
                 required
@@ -299,6 +314,7 @@ export function MinistriesManager({
               label="URL Slug"
               htmlFor="min-slug"
               helper="Leave blank to auto-generate from name."
+              error={fieldErrors.slug}
             >
               <input
                 id="min-slug"
@@ -309,7 +325,7 @@ export function MinistriesManager({
               />
             </AdminField>
 
-            <AdminField label="Description" htmlFor="min-desc" required>
+            <AdminField label="Description" htmlFor="min-desc" required error={fieldErrors.description}>
               <textarea
                 id="min-desc"
                 required
@@ -323,7 +339,7 @@ export function MinistriesManager({
 
           <AdminFormSection title="Schedule & Leadership">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <AdminField label="Meeting Times" htmlFor="min-times" required>
+              <AdminField label="Meeting Times" htmlFor="min-times" required error={fieldErrors.times}>
                 <input
                   id="min-times"
                   required
@@ -333,7 +349,7 @@ export function MinistriesManager({
                   className={ADMIN_INPUT_CLASS}
                 />
               </AdminField>
-              <AdminField label="Location" htmlFor="min-loc" required>
+              <AdminField label="Location" htmlFor="min-loc" required error={fieldErrors.location}>
                 <input
                   id="min-loc"
                   required
@@ -346,7 +362,7 @@ export function MinistriesManager({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <AdminField label="Leader Name" htmlFor="min-leader">
+              <AdminField label="Leader Name" htmlFor="min-leader" error={fieldErrors.leader_name}>
                 <input
                   id="min-leader"
                   value={current.leader_name || ''}
@@ -354,7 +370,7 @@ export function MinistriesManager({
                   className={ADMIN_INPUT_CLASS}
                 />
               </AdminField>
-              <AdminField label="Contact Email" htmlFor="min-email">
+              <AdminField label="Contact Email" htmlFor="min-email" error={fieldErrors.contact_email}>
                 <input
                   id="min-email"
                   type="email"
@@ -371,12 +387,18 @@ export function MinistriesManager({
               label="Ministry Cover Image"
               value={current.image_url || ''}
               altValue={current.image_alt || ''}
+              altError={fieldErrors.image_alt}
               onChange={(url, alt) => {
                 setCurrent((prev) => ({
                   ...prev,
                   image_url: url,
                   image_alt: alt || prev.image_alt,
                 }));
+                setFieldErrors((prev) => {
+                  const next = { ...prev };
+                  delete next.image_alt;
+                  return next;
+                });
                 setIsDirty(true);
               }}
             />

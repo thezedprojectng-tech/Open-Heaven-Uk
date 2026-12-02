@@ -11,12 +11,14 @@ import { TiptapEditor } from '@/components/admin/TiptapEditor';
 import { MediaPicker } from '@/components/admin/MediaPicker';
 import { AdminToast, ToastMessage } from '@/components/admin/AdminToast';
 import { savePageAction } from '@/lib/actions/admin';
+import { scrollToFirstAdminError } from '@/lib/validation/admin-errors';
 
 export function PagesManager({ initialPages }: { initialPages: ManagedPage[] }) {
   const [pages, setPages] = useState<ManagedPage[]>(initialPages);
   const [selectedSlug, setSelectedSlug] = useState<string>(initialPages[0]?.slug || 'about');
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [featuredUrl, setFeaturedUrl] = useState('');
   const [featuredAlt, setFeaturedAlt] = useState('');
 
@@ -32,6 +34,7 @@ export function PagesManager({ initialPages }: { initialPages: ManagedPage[] }) 
 
   async function handleSave() {
     if (!currentPage) return;
+    setFieldErrors({});
     setSaving(true);
     try {
       const res = await savePageAction(currentPage.slug, {
@@ -41,6 +44,10 @@ export function PagesManager({ initialPages }: { initialPages: ManagedPage[] }) 
         meta_description: currentPage.meta_description || '',
       });
       if (!res.success) {
+        if (res.fieldErrors) {
+          setFieldErrors(res.fieldErrors);
+          scrollToFirstAdminError();
+        }
         setToast({
           id: Date.now().toString(),
           type: 'error',
@@ -110,7 +117,7 @@ export function PagesManager({ initialPages }: { initialPages: ManagedPage[] }) 
       ) : (
         <div className="admin-card p-6 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <AdminField label="Page Title" htmlFor="pg-title" required>
+            <AdminField label="Page Title" htmlFor="pg-title" required error={fieldErrors.title}>
               <input
                 id="pg-title"
                 required
@@ -119,7 +126,7 @@ export function PagesManager({ initialPages }: { initialPages: ManagedPage[] }) 
                 className={ADMIN_INPUT_CLASS}
               />
             </AdminField>
-            <AdminField label="Short Summary" htmlFor="pg-summary">
+            <AdminField label="Short Summary" htmlFor="pg-summary" error={fieldErrors.summary}>
               <input
                 id="pg-summary"
                 value={currentPage.summary || ''}
@@ -129,7 +136,7 @@ export function PagesManager({ initialPages }: { initialPages: ManagedPage[] }) 
             </AdminField>
           </div>
 
-          <AdminField label="SEO Meta Description" htmlFor="pg-meta">
+          <AdminField label="SEO Meta Description" htmlFor="pg-meta" error={fieldErrors.meta_description}>
             <input
               id="pg-meta"
               value={currentPage.meta_description || ''}
@@ -139,15 +146,12 @@ export function PagesManager({ initialPages }: { initialPages: ManagedPage[] }) 
             />
           </AdminField>
 
-          <div className="space-y-2">
-            <label className="block text-[14px] font-medium text-[var(--a-ink)]">
-              Body Content
-            </label>
+          <AdminField label="Body Content" required error={fieldErrors.content}>
             <TiptapEditor
               value={currentPage.content}
               onChange={(html) => updateField('content', html)}
             />
-          </div>
+          </AdminField>
 
           <div className="pt-4 border-t border-[var(--a-border)] space-y-2">
             <p className="text-[14px] font-medium text-[var(--a-ink)]">

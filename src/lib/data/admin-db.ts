@@ -223,35 +223,73 @@ export async function getAdminPages(): Promise<ManagedPage[]> {
   return (data as ManagedPage[]) || [];
 }
 
-export async function getAdminMedia(): Promise<MediaRecord[]> {
+export async function getAdminMediaWithStatus(): Promise<{
+  items: MediaRecord[];
+  error: string | null;
+}> {
   if (isMock()) {
-    return [
-      {
-        id: 'mock-1',
-        filename: 'church-pew.jpg',
-        file_path: '/church-pew.jpg',
-        public_url: '/church-pew.jpg',
-        file_size: 142000,
-        mime_type: 'image/jpeg',
-        alt_text: 'Warm sunlit wooden church pews',
-        created_at: new Date().toISOString(),
-      },
-    ];
+    return {
+      items: [
+        {
+          id: 'mock-1',
+          filename: 'church-pew.jpg',
+          file_path: '/church-pew.jpg',
+          public_url: '/church-pew.jpg',
+          file_size: 142000,
+          mime_type: 'image/jpeg',
+          alt_text: 'Warm sunlit wooden church pews',
+          created_at: new Date().toISOString(),
+        },
+      ],
+      error: null,
+    };
   }
-  const supabase = await createClient();
-  const { data } = await supabase.from('media').select('*').order('created_at', { ascending: false });
-  return (data || []).map((row) => ({
-    id: row.id,
-    filename: row.filename,
-    file_path: row.file_path,
-    public_url: row.file_path.startsWith('/')
-      ? row.file_path
-      : supabase.storage.from('media').getPublicUrl(row.file_path).data.publicUrl,
-    file_size: row.file_size,
-    mime_type: row.mime_type,
-    alt_text: row.alt_text,
-    created_at: row.created_at,
-  }));
+
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from('media')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('[ADMIN MEDIA LOAD ERROR]', {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+      });
+      const friendly =
+        error.code === '42501' || error.message.toLowerCase().includes('permission denied')
+          ? 'Database permission denied for the media table. Please run the latest supabase/setup.sql grants in Supabase.'
+          : 'Could not load the Media Library from the database.';
+      return { items: [], error: friendly };
+    }
+
+    const items: MediaRecord[] = (data || []).map((row) => ({
+      id: row.id,
+      filename: row.filename,
+      file_path: row.file_path,
+      public_url:
+        row.public_url ||
+        (row.file_path.startsWith('/')
+          ? row.file_path
+          : supabase.storage.from('media').getPublicUrl(row.file_path).data.publicUrl),
+      file_size: row.file_size,
+      mime_type: row.mime_type,
+      alt_text: row.alt_text,
+      created_at: row.created_at,
+    }));
+
+    return { items, error: null };
+  } catch (err) {
+    console.error('[ADMIN MEDIA UNEXPECTED ERROR]', err);
+    return { items: [], error: 'Could not load the Media Library from the database.' };
+  }
+}
+
+export async function getAdminMedia(): Promise<MediaRecord[]> {
+  const { items } = await getAdminMediaWithStatus();
+  return items;
 }
 
 export async function getAdminSettingsAndServiceTimes(): Promise<{

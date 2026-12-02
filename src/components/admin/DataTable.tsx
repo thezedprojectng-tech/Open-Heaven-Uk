@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { Search, MoreHorizontal, ChevronLeft, ChevronRight } from 'lucide-react';
 import { EmptyState } from './EmptyState';
 
@@ -53,6 +54,8 @@ interface DataTableProps<T extends { id: string }> {
   emptyAction?: React.ReactNode;
 }
 
+const MENU_COLLISION_PADDING = 8;
+
 function RowActionsMenu<T>({
   row,
   actions,
@@ -61,33 +64,93 @@ function RowActionsMenu<T>({
   actions: DataTableAction<T>[];
 }) {
   const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState<{ top: number; left: number; ready: boolean }>({
+    top: 0,
+    left: 0,
+    ready: false,
+  });
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const visibleActions = actions.filter((a) => !a.hidden || !a.hidden(row));
 
+  const updatePosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const menuWidth = menuRef.current?.offsetWidth || 176;
+    const menuHeight = menuRef.current?.offsetHeight || visibleActions.length * 36 + 8;
+
+    const spaceBelow = window.innerHeight - rect.bottom - MENU_COLLISION_PADDING;
+    const spaceAbove = rect.top - MENU_COLLISION_PADDING;
+
+    let top = rect.bottom + 6;
+    if (spaceBelow < menuHeight && spaceAbove >= menuHeight) {
+      top = rect.top - 6 - menuHeight;
+    } else if (spaceBelow < menuHeight) {
+      top = Math.max(
+        MENU_COLLISION_PADDING,
+        window.innerHeight - menuHeight - MENU_COLLISION_PADDING
+      );
+    }
+
+    let left = rect.right - menuWidth;
+    if (left < MENU_COLLISION_PADDING) {
+      left = rect.left;
+    }
+    left = Math.min(
+      Math.max(MENU_COLLISION_PADDING, left),
+      window.innerWidth - menuWidth - MENU_COLLISION_PADDING
+    );
+
+    setCoords({ top, left, ready: true });
+  }, [visibleActions.length]);
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setCoords((prev) => ({ ...prev, ready: false }));
+      return;
+    }
+
+    updatePosition();
+    const raf = window.requestAnimationFrame(updatePosition);
+
     const onOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setOpen(false);
+      const target = e.target as Node;
+      if (
+        triggerRef.current?.contains(target) ||
+        menuRef.current?.contains(target)
+      ) {
+        return;
       }
+      setOpen(false);
     };
     const onEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
+
     document.addEventListener('mousedown', onOutside);
     window.addEventListener('keydown', onEsc);
+    window.addEventListener('scroll', updatePosition, true);
+    window.addEventListener('resize', updatePosition);
     return () => {
+      window.cancelAnimationFrame(raf);
       document.removeEventListener('mousedown', onOutside);
       window.removeEventListener('keydown', onEsc);
+      window.removeEventListener('scroll', updatePosition, true);
+      window.removeEventListener('resize', updatePosition);
     };
-  }, [open]);
+  }, [open, updatePosition]);
 
   if (visibleActions.length === 0) return null;
 
   return (
-    <div className="relative inline-block text-left" ref={menuRef}>
+    <div className="relative inline-block text-left">
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center text-[var(--a-muted)] hover:text-[var(--a-ink)] hover:bg-[var(--a-bg)] transition-colors"
@@ -98,32 +161,41 @@ function RowActionsMenu<T>({
         <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
       </button>
 
-      {open && (
-        <div
-          className="absolute right-0 mt-1 w-44 rounded-[10px] bg-[var(--a-surface)] border border-[var(--a-border)] shadow-lg py-1 z-30"
-          role="menu"
-        >
-          {visibleActions.map((action) => (
-            <button
-              key={action.label}
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                action.onClick(row);
-              }}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-left transition-colors ${
-                action.destructive
-                  ? 'text-[var(--a-danger-text)] hover:bg-[var(--a-danger-soft)]'
-                  : 'text-[var(--a-ink)] hover:bg-[var(--a-bg)]'
-              }`}
-              role="menuitem"
-            >
-              {action.icon && <span className="w-4 h-4 shrink-0 inline-flex items-center">{action.icon}</span>}
-              <span>{action.label}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      {open &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={menuRef}
+            style={{
+              top: `${coords.top}px`,
+              left: `${coords.left}px`,
+              visibility: coords.ready ? 'visible' : 'hidden',
+            }}
+            className="admin-theme fixed w-44 rounded-[10px] bg-[var(--a-surface)] border border-[var(--a-border)] shadow-lg py-1 z-[100]"
+            role="menu"
+          >
+            {visibleActions.map((action) => (
+              <button
+                key={action.label}
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  action.onClick(row);
+                }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-left transition-colors ${
+                  action.destructive
+                    ? 'text-[var(--a-danger-text)] hover:bg-[var(--a-danger-soft)]'
+                    : 'text-[var(--a-ink)] hover:bg-[var(--a-bg)]'
+                }`}
+                role="menuitem"
+              >
+                {action.icon && <span className="w-4 h-4 shrink-0 inline-flex items-center">{action.icon}</span>}
+                <span>{action.label}</span>
+              </button>
+            ))}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
@@ -215,7 +287,7 @@ export function DataTable<T extends { id: string }>({
       )}
 
       {/* Table Card */}
-      <div className="admin-card overflow-hidden">
+      <div className="admin-card">
         {loading ? (
           <div className="p-6 space-y-3" aria-busy="true" aria-label="Loading table">
             {[1, 2, 3, 4, 5].map((i) => (

@@ -23,6 +23,33 @@ export interface MediaRecord {
   created_at: string;
 }
 
+function toPlainEnglishMediaError(err: unknown, fallback: string): string {
+  const raw =
+    err instanceof Error
+      ? err.message
+      : typeof err === 'object' && err !== null && 'message' in err
+      ? String((err as { message: unknown }).message)
+      : '';
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code: unknown }).code)
+      : '';
+
+  if (code === '42501' || raw.toLowerCase().includes('permission denied')) {
+    return 'Database permission denied for the media table. Please run the latest supabase/setup.sql grants in Supabase.';
+  }
+  if (raw.toLowerCase().includes('row-level security')) {
+    return 'You do not have permission to modify the Media Library. Please sign in with an active staff account.';
+  }
+  if (raw.toLowerCase().includes('bucket not found')) {
+    return 'The Supabase Storage "media" bucket was not found. Please run supabase/setup.sql in Supabase.';
+  }
+  if (!raw || raw.startsWith('[') || raw.startsWith('{')) {
+    return fallback;
+  }
+  return raw;
+}
+
 async function requireEditor() {
   const supabase = await createClient();
 
@@ -137,49 +164,95 @@ export async function uploadMediaAction(formData: FormData): Promise<{
       });
 
     if (uploadError) {
-      return { success: false, error: `Storage upload failed: ${uploadError.message}` };
+      console.error('[MEDIA STORAGE UPLOAD ERROR]', {
+        storagePath,
+        message: uploadError.message,
+        error: uploadError,
+      });
+      return {
+        success: false,
+        error: `Could not upload file to Storage: ${toPlainEnglishMediaError(uploadError, 'Storage upload failed.')}`,
+      };
     }
 
     const { data: urlData } = supabase.storage.from('media').getPublicUrl(storagePath);
+    const publicUrl = urlData.publicUrl;
 
-    const { data: inserted, error: dbError } = await supabase
+    const baseRow = {
+      filename: uniqueName,
+      file_path: storagePath,
+      file_size: uploadBuffer.length,
+      mime_type: finalMime,
+      alt_text: altText,
+      uploaded_by: user.id,
+    };
+
+    let { data: inserted, error: dbError } = await supabase
       .from('media')
-      .insert({
-        filename: uniqueName,
-        file_path: storagePath,
-        file_size: uploadBuffer.length,
-        mime_type: finalMime,
-        alt_text: altText,
-        uploaded_by: user.id,
-      })
+      .insert({ ...baseRow, public_url: publicUrl })
       .select()
       .single();
 
-    if (dbError || !inserted) {
-      await supabase.storage.from('media').remove([storagePath]);
-      return { success: false, error: dbError?.message || 'Failed to save media record.' };
+    // Backwards-compatible retry if the live DB has not yet added the public_url column
+    if (
+      dbError &&
+      (dbError.code === '42703' ||
+        dbError.code === 'PGRST204' ||
+        dbError.message.toLowerCase().includes('public_url'))
+    ) {
+      console.warn('[MEDIA DB WARNING] public_url column missing; retrying insert without public_url.');
+      const retry = await supabase.from('media').insert(baseRow).select().single();
+      inserted = retry.data;
+      dbError = retry.error;
     }
 
-    await supabase.from('audit_log').insert({
+    if (dbError || !inserted) {
+      console.error('[MEDIA DB INSERT ERROR]', {
+        storagePath,
+        code: dbError?.code,
+        message: dbError?.message,
+        details: dbError?.details,
+        hint: dbError?.hint,
+      });
+      await supabase.storage.from('media').remove([storagePath]);
+      return {
+        success: false,
+        error: toPlainEnglishMediaError(dbError, 'Could not save the media record to the database.'),
+      };
+    }
+
+    const { error: auditError } = await supabase.from('audit_log').insert({
       user_id: user.id,
       user_email: user.email || 'unknown',
       action: 'INSERT',
       entity_type: 'media',
       entity_id: inserted.id,
-      new_values: { filename: uniqueName, file_path: storagePath, alt_text: altText },
+      new_values: {
+        filename: uniqueName,
+        file_path: storagePath,
+        public_url: publicUrl,
+        alt_text: altText,
+      },
     });
+    if (auditError) {
+      console.error('[MEDIA AUDIT LOG WARNING]', auditError);
+    }
 
     revalidatePath('/admin/media');
+    revalidatePath('/admin');
     return {
       success: true,
       item: {
         ...inserted,
-        public_url: urlData.publicUrl,
+        public_url: inserted.public_url || publicUrl,
       },
     };
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to upload media.';
-    return { success: false, error: message };
+    console.error('[MEDIA UPLOAD UNEXPECTED ERROR]', err);
+    return {
+      success: false,
+      error: toPlainEnglishMediaError(err, 'Failed to upload media. Please try again.'),
+    };
   }
 }
 
@@ -223,12 +296,25 @@ export async function listMediaAction(): Promise<{
       .select('*')
       .order('created_at', { ascending: false });
 
-    if (error) throw error;
+    if (error) {
+      console.error('[MEDIA LIST ERROR]', {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+      });
+      return {
+        success: false,
+        items: [],
+        error: toPlainEnglishMediaError(error, 'Could not load the Media Library from the database.'),
+      };
+    }
 
     const items: MediaRecord[] = (data || []).map((row) => {
-      const publicUrl = row.file_path.startsWith('/')
-        ? row.file_path
-        : supabase.storage.from('media').getPublicUrl(row.file_path).data.publicUrl;
+      const publicUrl =
+        row.public_url ||
+        (row.file_path.startsWith('/')
+          ? row.file_path
+          : supabase.storage.from('media').getPublicUrl(row.file_path).data.publicUrl);
       return {
         id: row.id,
         filename: row.filename,
@@ -243,10 +329,11 @@ export async function listMediaAction(): Promise<{
 
     return { success: true, items };
   } catch (err: unknown) {
+    console.error('[MEDIA LIST UNEXPECTED ERROR]', err);
     return {
       success: false,
       items: [],
-      error: err instanceof Error ? err.message : 'Failed to load media.',
+      error: toPlainEnglishMediaError(err, 'Could not load the Media Library.'),
     };
   }
 }
@@ -278,7 +365,10 @@ export async function deleteMediaAction(id: string, filePath: string) {
     revalidatePath('/admin/media');
     return { success: true };
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to delete media.';
-    return { success: false, error: message };
+    console.error('[MEDIA DELETE ERROR]', err);
+    return {
+      success: false,
+      error: toPlainEnglishMediaError(err, 'Could not delete the media file.'),
+    };
   }
 }

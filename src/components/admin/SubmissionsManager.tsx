@@ -175,7 +175,11 @@ export function SubmissionsManager({
   async function handleExportCsv() {
     const res = await exportSubmissionsCsvAction();
     if (!res.success || !res.csv) {
-      setToast({ id: Date.now().toString(), type: 'error', message: res.error || 'CSV export failed.' });
+      setToast({
+        id: Date.now().toString(),
+        type: 'error',
+        message: !res.success ? res.error : 'CSV export failed.',
+      });
       return;
     }
     const blob = new Blob([res.csv], { type: 'text/csv;charset=utf-8;' });

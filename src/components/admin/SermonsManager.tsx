@@ -17,6 +17,7 @@ import {
   ADMIN_TEXTAREA_CLASS,
 } from '@/components/admin/AdminField';
 import { saveSermonAction, deleteSermonAction } from '@/lib/actions/admin';
+import { scrollToFirstAdminError } from '@/lib/validation/admin-errors';
 
 const PAGE_SIZE = 10;
 
@@ -56,6 +57,7 @@ export function SermonsManager({
   const [deleteTarget, setDeleteTarget] = useState<Sermon | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -78,17 +80,25 @@ export function SermonsManager({
 
   function updateField<K extends keyof Sermon>(key: K, value: Sermon[K]) {
     setCurrent((prev) => ({ ...prev, [key]: value }));
+    setFieldErrors((prev) => {
+      if (!prev[key as string]) return prev;
+      const next = { ...prev };
+      delete next[key as string];
+      return next;
+    });
     setIsDirty(true);
   }
 
   function openCreate() {
     setCurrent({ ...EMPTY_SERMON, date: new Date().toISOString().split('T')[0] });
+    setFieldErrors({});
     setIsDirty(false);
     setDrawerOpen(true);
   }
 
   function openEdit(s: Sermon) {
     setCurrent(s);
+    setFieldErrors({});
     setIsDirty(false);
     setDrawerOpen(true);
   }
@@ -108,6 +118,7 @@ export function SermonsManager({
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    setFieldErrors({});
     setSaving(true);
     try {
       const res = await saveSermonAction({
@@ -126,6 +137,10 @@ export function SermonsManager({
         status: (current.status as 'draft' | 'published') || 'published',
       });
       if (!res.success) {
+        if (res.fieldErrors) {
+          setFieldErrors(res.fieldErrors);
+          scrollToFirstAdminError();
+        }
         setToast({
           id: Date.now().toString(),
           type: 'error',
@@ -305,9 +320,9 @@ export function SermonsManager({
           </>
         }
       >
-        <form id="sermon-form" onSubmit={handleSave} className="space-y-6">
+        <form id="sermon-form" onSubmit={handleSave} noValidate className="space-y-6">
           <AdminFormSection title="Sermon Details">
-            <AdminField label="Sermon Title" htmlFor="ser-title" required>
+            <AdminField label="Sermon Title" htmlFor="ser-title" required error={fieldErrors.title}>
               <input
                 id="ser-title"
                 required
@@ -319,7 +334,7 @@ export function SermonsManager({
             </AdminField>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <AdminField label="Speaker" htmlFor="ser-speaker" required>
+              <AdminField label="Speaker" htmlFor="ser-speaker" required error={fieldErrors.speaker}>
                 <input
                   id="ser-speaker"
                   required
@@ -328,7 +343,7 @@ export function SermonsManager({
                   className={ADMIN_INPUT_CLASS}
                 />
               </AdminField>
-              <AdminField label="Date Preached" htmlFor="ser-date" required>
+              <AdminField label="Date Preached" htmlFor="ser-date" required error={fieldErrors.date}>
                 <input
                   id="ser-date"
                   type="date"
@@ -374,6 +389,7 @@ export function SermonsManager({
               htmlFor="ser-yt"
               required
               helper="Supports youtube.com/watch?v=... or youtu.be/..."
+              error={fieldErrors.youtube_url}
             >
               <input
                 id="ser-yt"

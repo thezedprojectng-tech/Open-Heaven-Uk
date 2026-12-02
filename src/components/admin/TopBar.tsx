@@ -7,7 +7,8 @@ import {
   Search,
   ExternalLink,
   Bell,
-  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   ChevronDown,
   LogOut,
   KeyRound,
@@ -22,6 +23,8 @@ interface TopBarProps {
   role: Role;
   userName: string;
   unreadCount: number;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
   onOpenMobileMenu: () => void;
 }
 
@@ -35,6 +38,8 @@ const PAGE_META: Record<string, { section: string; title: string }> = {
   '/admin/young-saints': { section: 'Content', title: 'Young Saints' },
   '/admin/leaders': { section: 'Content', title: 'Leaders & Team' },
   '/admin/pages': { section: 'Content', title: 'Page Content' },
+  '/admin/gallery': { section: 'Content', title: 'Gallery' },
+  '/admin/blog': { section: 'Content', title: 'Blog' },
   '/admin/media': { section: 'Content', title: 'Media Library' },
   '/admin/settings': { section: 'Settings', title: 'Site Settings' },
   '/admin/users': { section: 'Settings', title: 'User Roles' },
@@ -49,7 +54,14 @@ function getInitials(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-export function TopBar({ role, userName, unreadCount, onOpenMobileMenu }: TopBarProps) {
+export function TopBar({
+  role,
+  userName,
+  unreadCount,
+  collapsed,
+  onToggleCollapse,
+  onOpenMobileMenu,
+}: TopBarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [commandOpen, setCommandOpen] = useState(false);
@@ -110,27 +122,38 @@ export function TopBar({ role, userName, unreadCount, onOpenMobileMenu }: TopBar
   return (
     <>
       <header className="h-16 bg-[var(--a-surface)] border-b border-[var(--a-border)] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 shrink-0 sticky top-0 z-30">
-        {/* Left: Mobile hamburger + Breadcrumb & Title */}
+        {/* Left: Fixed Sidebar Toggle + Breadcrumb only (no duplicate big title) */}
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={onOpenMobileMenu}
-            className="md:hidden p-2 -ml-2 rounded-[8px] text-[var(--a-ink)] hover:bg-[var(--a-bg)]"
+            className="md:hidden p-2 -ml-2 rounded-[8px] text-[var(--a-muted)] hover:text-[var(--a-ink)] hover:bg-[var(--a-bg)] transition-colors shrink-0"
             aria-label="Open navigation menu"
+            title="Open navigation menu"
           >
-            <Menu className="w-5 h-5" aria-hidden="true" />
+            <PanelLeftOpen className="w-5 h-5" aria-hidden="true" />
           </button>
 
-          <div className="min-w-0">
-            <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-1.5 text-[12px] text-[var(--a-muted)]">
-              <span>{meta.section}</span>
-              <span aria-hidden="true">/</span>
-              <span className="text-[var(--a-ink)] font-medium">{meta.title}</span>
-            </nav>
-            <p className="text-[16px] sm:text-[18px] font-bold text-[var(--a-ink)] admin-page-title truncate">
-              {meta.title}
-            </p>
-          </div>
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            className="hidden md:inline-flex p-2 -ml-2 rounded-[8px] text-[var(--a-muted)] hover:text-[var(--a-ink)] hover:bg-[var(--a-bg)] transition-colors shrink-0"
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-pressed={collapsed}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="w-5 h-5" aria-hidden="true" />
+            ) : (
+              <PanelLeftClose className="w-5 h-5" aria-hidden="true" />
+            )}
+          </button>
+
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px] text-[var(--a-muted)] min-w-0">
+            <span className="hidden sm:inline truncate">{meta.section}</span>
+            <span className="hidden sm:inline" aria-hidden="true">/</span>
+            <span className="text-[var(--a-ink)] font-semibold truncate">{meta.title}</span>
+          </nav>
         </div>
 
         {/* Right: Global Search, View Site, Bell, User Menu */}

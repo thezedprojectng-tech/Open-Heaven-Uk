@@ -23,6 +23,7 @@ import {
   autoArchivePastEventsAction,
 } from '@/lib/actions/admin';
 import { useRouter } from 'next/navigation';
+import { scrollToFirstAdminError } from '@/lib/validation/admin-errors';
 
 const PAGE_SIZE = 10;
 
@@ -69,6 +70,7 @@ export function EventsManager({
   const [sortBy, setSortBy] = useState<'date-desc' | 'date-asc' | 'title'>('date-desc');
   const [page, setPage] = useState(1);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [deleteTarget, setDeleteTarget] = useState<EventItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -93,17 +95,25 @@ export function EventsManager({
 
   function updateField<K extends keyof EventFormState>(key: K, value: EventFormState[K]) {
     setCurrent((prev) => ({ ...prev, [key]: value }));
+    setFieldErrors((prev) => {
+      if (!prev[key as string]) return prev;
+      const next = { ...prev };
+      delete next[key as string];
+      return next;
+    });
     setIsDirty(true);
   }
 
   function openCreate() {
     setCurrent({ ...EMPTY_EVENT, date: new Date().toISOString().split('T')[0] });
+    setFieldErrors({});
     setIsDirty(false);
     setDrawerOpen(true);
   }
 
   function openEdit(ev: EventItem) {
     setCurrent({ ...ev, recurrence_frequency: 'weekly', recurrence_day: 'Sunday' });
+    setFieldErrors({});
     setIsDirty(false);
     setDrawerOpen(true);
   }
@@ -149,6 +159,7 @@ export function EventsManager({
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    setFieldErrors({});
     setSaving(true);
     try {
       const res = await saveEventAction({
@@ -172,6 +183,10 @@ export function EventsManager({
       });
 
       if (!res.success) {
+        if (res.fieldErrors) {
+          setFieldErrors(res.fieldErrors);
+          scrollToFirstAdminError();
+        }
         setToast({
           id: Date.now().toString(),
           type: 'error',
@@ -404,9 +419,9 @@ export function EventsManager({
           </>
         }
       >
-        <form id="event-editor-form" onSubmit={handleSave} className="space-y-6">
+        <form id="event-editor-form" onSubmit={handleSave} noValidate className="space-y-6">
           <AdminFormSection title="Event Details">
-            <AdminField label="Event Title" htmlFor="ev-title" required>
+            <AdminField label="Event Title" htmlFor="ev-title" required error={fieldErrors.title}>
               <input
                 id="ev-title"
                 required
@@ -421,6 +436,7 @@ export function EventsManager({
               label="URL Slug"
               htmlFor="ev-slug"
               helper="Leave blank to auto-generate from the title."
+              error={fieldErrors.slug}
             >
               <input
                 id="ev-slug"
@@ -431,7 +447,7 @@ export function EventsManager({
               />
             </AdminField>
 
-            <AdminField label="Description" htmlFor="ev-desc" required>
+            <AdminField label="Description" htmlFor="ev-desc" required error={fieldErrors.description}>
               <textarea
                 id="ev-desc"
                 required
@@ -446,7 +462,7 @@ export function EventsManager({
 
           <AdminFormSection title="Date, Time & Venue">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <AdminField label="Date" htmlFor="ev-date" required>
+              <AdminField label="Date" htmlFor="ev-date" required error={fieldErrors.date}>
                 <input
                   id="ev-date"
                   type="date"
@@ -456,7 +472,7 @@ export function EventsManager({
                   className={ADMIN_INPUT_CLASS}
                 />
               </AdminField>
-              <AdminField label="Start Time" htmlFor="ev-start">
+              <AdminField label="Start Time" htmlFor="ev-start" error={fieldErrors.start_time}>
                 <input
                   id="ev-start"
                   type="time"
@@ -465,7 +481,7 @@ export function EventsManager({
                   className={ADMIN_INPUT_CLASS}
                 />
               </AdminField>
-              <AdminField label="End Time" htmlFor="ev-end">
+              <AdminField label="End Time" htmlFor="ev-end" error={fieldErrors.end_time}>
                 <input
                   id="ev-end"
                   type="time"
@@ -476,7 +492,7 @@ export function EventsManager({
               </AdminField>
             </div>
 
-            <AdminField label="Venue" htmlFor="ev-venue" required>
+            <AdminField label="Venue" htmlFor="ev-venue" required error={fieldErrors.venue}>
               <input
                 id="ev-venue"
                 required
@@ -493,12 +509,18 @@ export function EventsManager({
               label="Event Cover Image"
               value={current.image_url || ''}
               altValue={current.image_alt || ''}
+              altError={fieldErrors.image_alt}
               onChange={(url, alt) => {
                 setCurrent((prev) => ({
                   ...prev,
                   image_url: url,
                   image_alt: alt || prev.image_alt,
                 }));
+                setFieldErrors((prev) => {
+                  const next = { ...prev };
+                  delete next.image_alt;
+                  return next;
+                });
                 setIsDirty(true);
               }}
             />

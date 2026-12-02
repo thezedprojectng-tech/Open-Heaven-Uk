@@ -21,6 +21,7 @@ import {
   saveServiceTimeAction,
   deleteServiceTimeAction,
 } from '@/lib/actions/admin';
+import { scrollToFirstAdminError } from '@/lib/validation/admin-errors';
 
 const EMPTY_SERVICE: Partial<ServiceTime> = {
   title: '',
@@ -52,9 +53,12 @@ export function SettingsManager({
   const [deleteTarget, setDeleteTarget] = useState<ServiceTime | null>(null);
   const [deletingService, setDeletingService] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [settingsErrors, setSettingsErrors] = useState<Record<string, string>>({});
+  const [serviceErrors, setServiceErrors] = useState<Record<string, string>>({});
 
   async function handleSaveSettings(e: React.FormEvent) {
     e.preventDefault();
+    setSettingsErrors({});
     setSavingSettings(true);
     try {
       const res = await updateSiteSettingsAction({
@@ -79,6 +83,10 @@ export function SettingsManager({
         visit_starting_count: settings.visit_starting_count ?? 0,
       });
       if (!res.success) {
+        if (res.fieldErrors) {
+          setSettingsErrors(res.fieldErrors);
+          scrollToFirstAdminError();
+        }
         setToast({ id: Date.now().toString(), type: 'error', message: res.error || 'Save failed.' });
         return;
       }
@@ -90,6 +98,7 @@ export function SettingsManager({
 
   async function handleSaveService(e: React.FormEvent) {
     e.preventDefault();
+    setServiceErrors({});
     setSavingService(true);
     try {
       const res = await saveServiceTimeAction({
@@ -109,6 +118,10 @@ export function SettingsManager({
         display_order: Number(currentService.display_order || 0),
       });
       if (!res.success) {
+        if (res.fieldErrors) {
+          setServiceErrors(res.fieldErrors);
+          scrollToFirstAdminError();
+        }
         setToast({
           id: Date.now().toString(),
           type: 'error',
@@ -258,7 +271,7 @@ export function SettingsManager({
       </section>
 
       {/* General Church Settings Form */}
-      <form onSubmit={handleSaveSettings} className="admin-card p-6 space-y-6">
+      <form onSubmit={handleSaveSettings} noValidate className="admin-card p-6 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--a-border)]">
           <div>
             <h2 className="text-[18px] font-bold text-[var(--a-ink)]">Church Details &amp; Giving</h2>
@@ -278,7 +291,7 @@ export function SettingsManager({
 
         <AdminFormSection title="Identity & Address">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <AdminField label="Church Name" htmlFor="st-name" required>
+            <AdminField label="Church Name" htmlFor="st-name" required error={settingsErrors.church_name}>
               <input
                 id="st-name"
                 required
@@ -287,7 +300,7 @@ export function SettingsManager({
                 className={ADMIN_INPUT_CLASS}
               />
             </AdminField>
-            <AdminField label="Charity Number" htmlFor="st-charity" required>
+            <AdminField label="Charity Number" htmlFor="st-charity" required error={settingsErrors.charity_number}>
               <input
                 id="st-charity"
                 required
@@ -534,7 +547,7 @@ export function SettingsManager({
                 )}
               </select>
             </AdminField>
-            <AdminField label="Start Time" htmlFor="sv-start" required>
+            <AdminField label="Start Time" htmlFor="sv-start" required error={serviceErrors.start_time}>
               <input
                 id="sv-start"
                 required
@@ -547,7 +560,7 @@ export function SettingsManager({
                 className={ADMIN_INPUT_CLASS}
               />
             </AdminField>
-            <AdminField label="End Time" htmlFor="sv-end">
+            <AdminField label="End Time" htmlFor="sv-end" error={serviceErrors.end_time}>
               <input
                 id="sv-end"
                 value={currentService.end_time || ''}
@@ -561,7 +574,7 @@ export function SettingsManager({
             </AdminField>
           </div>
 
-          <AdminField label="Venue / Place" htmlFor="sv-venue" required>
+          <AdminField label="Venue / Place" htmlFor="sv-venue" required error={serviceErrors.venue}>
             <input
               id="sv-venue"
               required

@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
@@ -22,8 +23,6 @@ import {
   ClipboardList,
   LogOut,
   X,
-  PanelLeftClose,
-  PanelLeftOpen,
 } from 'lucide-react';
 import { logoutAction } from '@/lib/actions/auth';
 import { Role } from '@/types';
@@ -176,14 +175,27 @@ export function Sidebar({
   userName,
   unreadCount,
   collapsed,
-  onToggleCollapse,
   mobileOpen,
   onCloseMobile,
 }: SidebarProps) {
   const pathname = usePathname();
+  const [tooltip, setTooltip] = useState<{ label: string; top: number; left: number } | null>(null);
   const visibleGroups = ADMIN_NAV_GROUPS.filter(
     (group) => !group.superAdminOnly || role === 'super_admin'
   );
+
+  function showTooltip(e: React.MouseEvent<HTMLElement> | React.FocusEvent<HTMLElement>, label: string) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setTooltip({
+      label,
+      top: rect.top + rect.height / 2,
+      left: rect.right + 10,
+    });
+  }
+
+  function hideTooltip() {
+    setTooltip(null);
+  }
 
   const renderNavContent = (isCompact: boolean, isMobileDrawer: boolean) => (
     <div className="flex flex-col h-full bg-[var(--a-surface)] border-r border-[var(--a-border)]">
@@ -219,7 +231,7 @@ export function Sidebar({
           )}
         </Link>
 
-        {isMobileDrawer ? (
+        {isMobileDrawer && (
           <button
             type="button"
             onClick={onCloseMobile}
@@ -228,34 +240,8 @@ export function Sidebar({
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
-        ) : (
-          !isCompact && (
-            <button
-              type="button"
-              onClick={onToggleCollapse}
-              className="hidden md:inline-flex p-1.5 rounded-[8px] text-[var(--a-muted)] hover:bg-[var(--a-bg)] hover:text-[var(--a-ink)]"
-              aria-label="Collapse sidebar"
-              title="Collapse sidebar"
-            >
-              <PanelLeftClose className="w-4 h-4" aria-hidden="true" />
-            </button>
-          )
         )}
       </div>
-
-      {isCompact && !isMobileDrawer && (
-        <div className="px-2 pt-3 flex justify-center">
-          <button
-            type="button"
-            onClick={onToggleCollapse}
-            className="p-2 rounded-[8px] text-[var(--a-muted)] hover:bg-[var(--a-bg)] hover:text-[var(--a-ink)]"
-            aria-label="Expand sidebar"
-            title="Expand sidebar"
-          >
-            <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
-          </button>
-        </div>
-      )}
 
       {/* Navigation Groups */}
       <nav
@@ -285,6 +271,10 @@ export function Sidebar({
                       <Link
                         href={item.href}
                         onClick={isMobileDrawer ? onCloseMobile : undefined}
+                        onMouseEnter={isCompact ? (e) => showTooltip(e, item.label) : undefined}
+                        onMouseLeave={isCompact ? hideTooltip : undefined}
+                        onFocus={isCompact ? (e) => showTooltip(e, item.label) : undefined}
+                        onBlur={isCompact ? hideTooltip : undefined}
                         title={isCompact ? item.label : undefined}
                         aria-label={isCompact ? item.label : undefined}
                         aria-current={isActive ? 'page' : undefined}
@@ -406,6 +396,20 @@ export function Sidebar({
           </aside>
         </div>
       )}
+      {/* Collapsed Icon Tooltip Portal */}
+      {collapsed &&
+        tooltip &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="tooltip"
+            style={{ top: `${tooltip.top}px`, left: `${tooltip.left}px` }}
+            className="admin-theme fixed -translate-y-1/2 z-[120] px-2.5 py-1.5 rounded-[6px] bg-[var(--a-ink)] text-white text-[12px] font-medium whitespace-nowrap shadow-md pointer-events-none"
+          >
+            {tooltip.label}
+          </div>,
+          document.body
+        )}
     </>
   );
 }

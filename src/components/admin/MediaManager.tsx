@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { Upload, Trash2, Search, FileText, Image as ImageIcon } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Upload, Trash2, Search, FileText, Image as ImageIcon, AlertCircle } from 'lucide-react';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminButton } from '@/components/admin/AdminButton';
 import { EmptyState } from '@/components/admin/EmptyState';
@@ -15,11 +16,14 @@ const PAGE_SIZE = 9;
 
 export function MediaManager({
   initialItems,
+  initialError = null,
   userRole,
 }: {
   initialItems: MediaRecord[];
+  initialError?: string | null;
   userRole: Role;
 }) {
+  const router = useRouter();
   const [items, setItems] = useState<MediaRecord[]>(initialItems);
   const [file, setFile] = useState<File | null>(null);
   const [altText, setAltText] = useState('');
@@ -84,15 +88,18 @@ export function MediaManager({
         return;
       }
 
-      setItems([res.item, ...items]);
+      setItems((prev) => [res.item!, ...prev]);
+      setSortBy('newest');
+      setPage(1);
       setAltText('');
       setFile(null);
       (e.target as HTMLFormElement).reset();
       setToast({
         id: Date.now().toString(),
         type: 'success',
-        message: 'Uploaded to Supabase Storage & logged.',
+        message: 'Uploaded to Supabase Storage & Media Library.',
       });
+      router.refresh();
     } finally {
       setUploading(false);
     }
@@ -126,8 +133,18 @@ export function MediaManager({
         description="Upload images (auto-resized to WebP, max 5MB) and PDFs to Supabase Storage. Alt text is required."
       />
 
+      {initialError && (
+        <div
+          className="p-4 rounded-[10px] border border-[var(--a-danger)]/30 bg-[var(--a-danger-soft)] text-[var(--a-danger-text)] text-[13px] font-medium flex items-start gap-2.5"
+          role="alert"
+        >
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+          <span>{initialError}</span>
+        </div>
+      )}
+
       {/* Upload Card */}
-      <form onSubmit={handleUpload} className="admin-card p-6 space-y-4">
+      <form onSubmit={handleUpload} noValidate className="admin-card p-6 space-y-4">
         <h2 className="text-[16px] font-semibold text-[var(--a-ink)]">Upload New File</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
           <AdminField label="File (JPG, PNG, WebP, PDF)" htmlFor="media-file" required>

@@ -274,12 +274,15 @@ create table if not exists public.media (
   id uuid default gen_random_uuid() primary key,
   filename text not null,
   file_path text not null,
+  public_url text not null default '',
   file_size int not null,
   mime_type text not null,
   alt_text text not null default 'Media library upload',
   uploaded_by uuid references auth.users on delete set null,
   created_at timestamptz default now() not null
 );
+
+alter table public.media add column if not exists public_url text not null default '';
 
 -- ==============================================================================
 -- 14B. PERSISTENT RATE LIMITING
@@ -1087,3 +1090,13 @@ values
     '<p><strong>TODO: Church leadership to confirm exact founding year, early venue, and key milestones.</strong></p><p>Open Heavens Christian Centre began with a small gathering of believers in North London committed to prayer, faithful Bible teaching, and caring for neighbours in Edgware.</p><p>Over the years, the church has grown into a multi-generational fellowship serving Edgware, Barnet, and Harrow through Sunday worship, Young Saints children’s ministry, midweek Home Groups, and compassionate local outreach as a registered UK charity (No. 1138247).</p>'
   )
 on conflict (slug) do nothing;
+
+-- ==============================================================================
+-- 20. SCHEMA & TABLE GRANTS FOR SUPABASE ROLES (Idempotent)
+-- ==============================================================================
+grant usage on schema public to anon, authenticated, service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant select, insert on all tables in schema public to anon;
+grant usage, select on all sequences in schema public to anon, authenticated;

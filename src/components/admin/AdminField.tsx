@@ -27,7 +27,14 @@ export function AdminField({
   children,
 }: AdminFieldProps) {
   return (
-    <div className="space-y-1.5">
+    <div
+      data-field-error={error ? 'true' : undefined}
+      className={
+        error
+          ? 'space-y-1.5 [&_input]:border-[var(--a-danger)] [&_textarea]:border-[var(--a-danger)] [&_select]:border-[var(--a-danger)] [&_input]:ring-2 [&_input]:ring-[var(--a-danger)]/15 [&_textarea]:ring-2 [&_textarea]:ring-[var(--a-danger)]/15 [&_select]:ring-2 [&_select]:ring-[var(--a-danger)]/15'
+          : 'space-y-1.5'
+      }
+    >
       <label
         htmlFor={htmlFor}
         className="block text-[14px] font-medium text-[var(--a-ink)]"

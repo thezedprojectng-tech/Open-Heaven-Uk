@@ -17,6 +17,7 @@ import {
   ADMIN_TEXTAREA_CLASS,
 } from '@/components/admin/AdminField';
 import { saveHomeGroupAction, deleteHomeGroupAction } from '@/lib/actions/admin';
+import { scrollToFirstAdminError } from '@/lib/validation/admin-errors';
 
 const PAGE_SIZE = 10;
 
@@ -50,6 +51,7 @@ export function HomeGroupsManager({
   const [deleteTarget, setDeleteTarget] = useState<HomeGroup | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -71,17 +73,25 @@ export function HomeGroupsManager({
 
   function updateField<K extends keyof HomeGroup>(key: K, value: HomeGroup[K]) {
     setCurrent((prev) => ({ ...prev, [key]: value }));
+    setFieldErrors((prev) => {
+      if (!prev[key as string]) return prev;
+      const next = { ...prev };
+      delete next[key as string];
+      return next;
+    });
     setIsDirty(true);
   }
 
   function openCreate() {
     setCurrent(EMPTY_GROUP);
+    setFieldErrors({});
     setIsDirty(false);
     setDrawerOpen(true);
   }
 
   function openEdit(g: HomeGroup) {
     setCurrent(g);
+    setFieldErrors({});
     setIsDirty(false);
     setDrawerOpen(true);
   }
@@ -94,6 +104,7 @@ export function HomeGroupsManager({
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    setFieldErrors({});
     setSaving(true);
     try {
       const res = await saveHomeGroupAction({
@@ -109,6 +120,10 @@ export function HomeGroupsManager({
         description: current.description || '',
       });
       if (!res.success) {
+        if (res.fieldErrors) {
+          setFieldErrors(res.fieldErrors);
+          scrollToFirstAdminError();
+        }
         setToast({ id: Date.now().toString(), type: 'error', message: res.error || 'Save failed.' });
         return;
       }
@@ -266,9 +281,9 @@ export function HomeGroupsManager({
           </>
         }
       >
-        <form id="homegroup-form" onSubmit={handleSave} className="space-y-6">
+        <form id="homegroup-form" onSubmit={handleSave} noValidate className="space-y-6">
           <AdminFormSection title="Group & Area">
-            <AdminField label="Group Name" htmlFor="hg-name" required>
+            <AdminField label="Group Name" htmlFor="hg-name" required error={fieldErrors.name}>
               <input
                 id="hg-name"
                 required
@@ -284,6 +299,7 @@ export function HomeGroupsManager({
               htmlFor="hg-area"
               required
               helper="Area name only (e.g. Edgware, Mill Hill, Hendon). No street addresses or postcodes."
+              error={fieldErrors.area}
             >
               <input
                 id="hg-area"
@@ -296,7 +312,7 @@ export function HomeGroupsManager({
             </AdminField>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <AdminField label="Day of Week" htmlFor="hg-day" required>
+              <AdminField label="Day of Week" htmlFor="hg-day" required error={fieldErrors.day_of_week}>
                 <select
                   id="hg-day"
                   value={current.day_of_week || 'Tuesday'}
@@ -312,7 +328,7 @@ export function HomeGroupsManager({
                   )}
                 </select>
               </AdminField>
-              <AdminField label="Meeting Time" htmlFor="hg-time" required>
+              <AdminField label="Meeting Time" htmlFor="hg-time" required error={fieldErrors.meeting_time}>
                 <input
                   id="hg-time"
                   required
@@ -326,7 +342,7 @@ export function HomeGroupsManager({
           </AdminFormSection>
 
           <AdminFormSection title="Leadership (Private)">
-            <AdminField label="Leader Name" htmlFor="hg-leader" required>
+            <AdminField label="Leader Name" htmlFor="hg-leader" required error={fieldErrors.leader_name}>
               <input
                 id="hg-leader"
                 required
@@ -340,6 +356,7 @@ export function HomeGroupsManager({
               label="Leader Email (private)"
               htmlFor="hg-email"
               helper="Never shown on the public website."
+              error={fieldErrors.leader_email}
             >
               <input
                 id="hg-email"
