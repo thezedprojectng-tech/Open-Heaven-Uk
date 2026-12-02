@@ -159,20 +159,19 @@ export function HomeMissionSection() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {CHURCH_MISSION_ITEMS.map((item, index) => (
-            <article
-              key={item.title}
-              className="rounded-2xl border border-line bg-surface/60 p-6 sm:p-7 space-y-3"
-            >
-              <span className="font-mono-meta text-xs text-accent font-semibold block">
-                0{index + 1}
-              </span>
-              <h3 className="font-display font-bold text-xl text-ink tracking-tight">
-                {item.title}
-              </h3>
-              <p className="font-body text-sm text-muted leading-relaxed">
-                {item.description}
-              </p>
-            </article>
+            <ScrollReveal key={item.title} delay={index * 0.05} y={14}>
+              <article className="h-full rounded-2xl border border-line bg-surface/60 p-6 sm:p-7 space-y-3">
+                <span className="font-mono-meta text-xs text-accent font-semibold block">
+                  0{index + 1}
+                </span>
+                <h3 className="font-display font-bold text-xl text-ink tracking-tight">
+                  {item.title}
+                </h3>
+                <p className="font-body text-sm text-muted leading-relaxed">
+                  {item.description}
+                </p>
+              </article>
+            </ScrollReveal>
           ))}
         </div>
       </ScrollReveal>
@@ -199,28 +198,27 @@ export function HomeValuesSection() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {CHURCH_CORE_VALUES.map((val) => (
-            <article
-              key={val.number}
-              className="rounded-2xl border border-line bg-paper p-6 sm:p-7 flex flex-col justify-between gap-4"
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono-meta text-xs text-accent font-semibold">
-                    {val.number}
-                  </span>
-                  <span className="font-mono text-xs text-muted">
-                    {val.reference}
-                  </span>
+          {CHURCH_CORE_VALUES.map((val, index) => (
+            <ScrollReveal key={val.number} delay={index * 0.05} y={14}>
+              <article className="h-full rounded-2xl border border-line bg-paper p-6 sm:p-7 flex flex-col justify-between gap-4">
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono-meta text-xs text-accent font-semibold">
+                      {val.number}
+                    </span>
+                    <span className="font-mono text-xs text-muted">
+                      {val.reference}
+                    </span>
+                  </div>
+                  <h3 className="font-display font-bold text-xl text-ink tracking-tight">
+                    {val.title}
+                  </h3>
+                  <p className="font-body text-sm text-muted leading-relaxed">
+                    {val.description}
+                  </p>
                 </div>
-                <h3 className="font-display font-bold text-xl text-ink tracking-tight">
-                  {val.title}
-                </h3>
-                <p className="font-body text-sm text-muted leading-relaxed">
-                  {val.description}
-                </p>
-              </div>
-            </article>
+              </article>
+            </ScrollReveal>
           ))}
         </div>
       </ScrollReveal>
@@ -425,8 +423,10 @@ export function HomeMinistriesSection({ ministries }: { ministries: Ministry[] }
 
         {featured.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {featured.map((ministry) => (
-              <MinistryCard key={ministry.id} ministry={ministry} />
+            {featured.map((ministry, index) => (
+              <ScrollReveal key={ministry.id} delay={index * 0.05} y={14}>
+                <MinistryCard ministry={ministry} />
+              </ScrollReveal>
             ))}
           </div>
         ) : (

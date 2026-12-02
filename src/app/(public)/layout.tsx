@@ -4,6 +4,7 @@ import { Footer } from '@/components/global/Footer';
 import { CookieBanner } from '@/components/global/CookieBanner';
 import { SmoothScrollProvider } from '@/components/global/SmoothScrollProvider';
 import { VisitCounterTracker } from '@/components/global/VisitCounterTracker';
+import { ScrollToTopButton } from '@/components/global/ScrollToTopButton';
 import { getSiteSettings, getServiceTimes, getMinistries, getBlogPosts, getTotalVisits } from '@/lib/data/db';
 import { mockSiteSettings } from '@/lib/data/mock-data';
 
@@ -54,6 +55,7 @@ export default async function PublicLayout({ children }: { children: React.React
           totalVisits={totalVisits}
         />
         <CookieBanner />
+        <ScrollToTopButton />
       </SmoothScrollProvider>
     </>
   );
