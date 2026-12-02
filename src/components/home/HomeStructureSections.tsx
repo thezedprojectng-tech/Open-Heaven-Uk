@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, Clock, MapPin, Video, Phone, Mail, ShieldCheck, ExternalLink } from 'lucide-react';
 import { SafeImage } from '@/components/ui/SafeImage';
+import { ScrollReveal } from '@/components/ui/ScrollReveal';
 import { MinistryCard } from '@/components/global/MinistryCard';
 import { Leader, ManagedPage, Ministry, ServiceTime, SiteSettings } from '@/types';
 import { sanitizeRichHtml } from '@/lib/sanitize';
@@ -14,8 +15,8 @@ import {
 /* 2b. CHURCH HISTORY — 3 to 4 sentences + "Read our story" link to /about/history */
 export function HomeHistorySection() {
   return (
-    <section className="w-full py-16 sm:py-24 border-t border-line" aria-labelledby="home-history-heading">
-      <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section className="w-full py-16 sm:py-24 border-t border-line overflow-x-clip" aria-labelledby="home-history-heading">
+      <ScrollReveal className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
           <div className="lg:col-span-5 space-y-2">
             <span className="font-mono-meta text-xs text-accent font-semibold block">
@@ -49,7 +50,7 @@ export function HomeHistorySection() {
             </div>
           </div>
         </div>
-      </div>
+      </ScrollReveal>
     </section>
   );
 }
@@ -62,8 +63,8 @@ export function HomeAboutSection({ seniorLeader }: { seniorLeader?: Leader | nul
     'Pastoral couple at Open Heavens Christian Centre, Edgware';
 
   return (
-    <section className="w-full py-16 sm:py-24 border-t border-line" aria-labelledby="home-about-heading">
-      <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section className="w-full py-16 sm:py-24 border-t border-line overflow-x-clip" aria-labelledby="home-about-heading">
+      <ScrollReveal className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
           {/* Left: Pastor & Spouse Photo (TODO: confirm final pastoral couple photograph in Admin -> Leaders) */}
           <div className="lg:col-span-6">
@@ -113,7 +114,7 @@ export function HomeAboutSection({ seniorLeader }: { seniorLeader?: Leader | nul
             </div>
           </div>
         </div>
-      </div>
+      </ScrollReveal>
     </section>
   );
 }
@@ -121,8 +122,8 @@ export function HomeAboutSection({ seniorLeader }: { seniorLeader?: Leader | nul
 /* 3. VISION — One sentence */
 export function HomeVisionSection() {
   return (
-    <section className="w-full py-16 sm:py-20 border-t border-line bg-surface/50" aria-labelledby="home-vision-heading">
-      <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+    <section className="w-full py-16 sm:py-20 border-t border-line bg-surface/50 overflow-x-clip" aria-labelledby="home-vision-heading">
+      <ScrollReveal className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
         <span className="font-mono-meta text-xs text-accent font-semibold block">
           OUR VISION
         </span>
@@ -133,7 +134,7 @@ export function HomeVisionSection() {
           {CHURCH_VISION}
           <span className="block w-12 h-[3px] rounded-full bg-[var(--red)] mt-3" aria-hidden="true" />
         </h2>
-      </div>
+      </ScrollReveal>
     </section>
   );
 }
@@ -141,8 +142,8 @@ export function HomeVisionSection() {
 /* 4. MISSION — "We are committed to" with six items, each a title and one line */
 export function HomeMissionSection() {
   return (
-    <section className="w-full py-16 sm:py-24 border-t border-line" aria-labelledby="home-mission-heading">
-      <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+    <section className="w-full py-16 sm:py-24 border-t border-line overflow-x-clip" aria-labelledby="home-mission-heading">
+      <ScrollReveal className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         <div className="space-y-2 max-w-3xl">
           <span className="font-mono-meta text-xs text-accent font-semibold block">
             OUR MISSION
@@ -174,7 +175,7 @@ export function HomeMissionSection() {
             </article>
           ))}
         </div>
-      </div>
+      </ScrollReveal>
     </section>
   );
 }
@@ -182,8 +183,8 @@ export function HomeMissionSection() {
 /* 5. CORE VALUES — Seven numbered values, each with a short line and a correct Bible reference */
 export function HomeValuesSection() {
   return (
-    <section className="w-full py-16 sm:py-24 border-t border-line bg-surface/40" aria-labelledby="home-values-heading">
-      <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+    <section className="w-full py-16 sm:py-24 border-t border-line bg-surface/40 overflow-x-clip" aria-labelledby="home-values-heading">
+      <ScrollReveal className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         <div className="space-y-2 max-w-3xl">
           <span className="font-mono-meta text-xs text-accent font-semibold block">
             CORE VALUES
@@ -222,7 +223,7 @@ export function HomeValuesSection() {
             </article>
           ))}
         </div>
-      </div>
+      </ScrollReveal>
     </section>
   );
 }
@@ -243,8 +244,8 @@ export function HomeCoreDetailsSection({ settings }: { settings: SiteSettings | 
   const charityNumber = settings?.charity_number || '1138247';
 
   return (
-    <section className="w-full py-16 sm:py-20 border-t border-line bg-surface/40" aria-labelledby="home-core-details-heading">
-      <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+    <section className="w-full py-16 sm:py-20 border-t border-line bg-surface/40 overflow-x-clip" aria-labelledby="home-core-details-heading">
+      <ScrollReveal className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-2">
             <span className="font-mono-meta text-xs text-accent font-semibold block">
@@ -333,7 +334,7 @@ export function HomeCoreDetailsSection({ settings }: { settings: SiteSettings | 
             </p>
           </div>
         </div>
-      </div>
+      </ScrollReveal>
     </section>
   );
 }
@@ -344,8 +345,8 @@ export function HomeChurchServiceSection({ serviceTimes }: { serviceTimes: Servi
     serviceTimes.find((s) => s.day_of_week.toLowerCase() === 'sunday') || serviceTimes[0];
 
   return (
-    <section className="w-full py-16 sm:py-24 border-t border-line" aria-labelledby="home-service-heading">
-      <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section className="w-full py-16 sm:py-24 border-t border-line overflow-x-clip" aria-labelledby="home-service-heading">
+      <ScrollReveal className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="rounded-2xl border border-line bg-surface/70 p-8 sm:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
           <div className="space-y-3 max-w-2xl">
             <span className="font-mono-meta text-xs text-accent font-semibold block">
@@ -388,7 +389,7 @@ export function HomeChurchServiceSection({ serviceTimes }: { serviceTimes: Servi
             </Link>
           </div>
         </div>
-      </div>
+      </ScrollReveal>
     </section>
   );
 }
@@ -398,8 +399,8 @@ export function HomeMinistriesSection({ ministries }: { ministries: Ministry[] }
   const featured = ministries.slice(0, 6);
 
   return (
-    <section className="w-full py-16 sm:py-24 border-t border-line" aria-labelledby="home-ministries-heading">
-      <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+    <section className="w-full py-16 sm:py-24 border-t border-line overflow-x-clip" aria-labelledby="home-ministries-heading">
+      <ScrollReveal className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-line">
           <div className="space-y-2">
             <span className="font-mono-meta text-xs text-accent font-semibold block">
@@ -431,7 +432,7 @@ export function HomeMinistriesSection({ ministries }: { ministries: Ministry[] }
         ) : (
           <p className="text-sm text-muted">Ministry information is being updated.</p>
         )}
-      </div>
+      </ScrollReveal>
     </section>
   );
 }
@@ -453,8 +454,8 @@ export function HomePastorateSection({
   );
 
   return (
-    <section className="w-full py-16 sm:py-24 border-t border-line" aria-labelledby="home-pastorate-heading">
-      <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section className="w-full py-16 sm:py-24 border-t border-line overflow-x-clip" aria-labelledby="home-pastorate-heading">
+      <ScrollReveal className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="rounded-2xl border border-line bg-surface/60 p-6 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           <div className="lg:col-span-4">
             <div className="relative aspect-[4/5] w-full max-w-sm mx-auto rounded-2xl overflow-hidden border border-line bg-paper">
@@ -508,7 +509,7 @@ export function HomePastorateSection({
             </div>
           </div>
         </div>
-      </div>
+      </ScrollReveal>
     </section>
   );
 }
@@ -518,8 +519,8 @@ export function HomePastorateSection({
    Never display Zoom IDs or passcodes. */
 export function HomeWeeklyActivitiesSection({ serviceTimes }: { serviceTimes: ServiceTime[] }) {
   return (
-    <section className="w-full py-16 sm:py-24 border-t border-line bg-surface/30" aria-labelledby="home-weekly-heading">
-      <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+    <section className="w-full py-16 sm:py-24 border-t border-line bg-surface/30 overflow-x-clip" aria-labelledby="home-weekly-heading">
+      <ScrollReveal className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-line">
           <div className="space-y-2">
             <span className="font-mono-meta text-xs text-accent font-semibold block">
@@ -589,7 +590,7 @@ export function HomeWeeklyActivitiesSection({ serviceTimes }: { serviceTimes: Se
             );
           })}
         </div>
-      </div>
+      </ScrollReveal>
     </section>
   );
 }
@@ -597,8 +598,8 @@ export function HomeWeeklyActivitiesSection({ serviceTimes }: { serviceTimes: Se
 /* 8c. GIVE SECTION — Using existing card/button styles */
 export function HomeGiveSection() {
   return (
-    <section className="w-full py-16 sm:py-24 border-t border-line" aria-labelledby="home-give-heading">
-      <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section className="w-full py-16 sm:py-24 border-t border-line overflow-x-clip" aria-labelledby="home-give-heading">
+      <ScrollReveal className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="rounded-2xl border border-line bg-surface/80 p-8 sm:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
           <div className="space-y-3 max-w-2xl">
             <span className="font-mono-meta text-xs text-accent font-semibold block">
@@ -626,7 +627,7 @@ export function HomeGiveSection() {
             </Link>
           </div>
         </div>
-      </div>
+      </ScrollReveal>
     </section>
   );
 }

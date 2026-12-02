@@ -45,7 +45,7 @@ export default async function PublicLayout({ children }: { children: React.React
       <SmoothScrollProvider>
         <VisitCounterTracker />
         <Header serviceTimes={serviceTimes} settings={settings} />
-        <div className="flex-1 flex flex-col">{children}</div>
+        <div className="flex-1 flex flex-col overflow-x-clip">{children}</div>
         <Footer
           settings={settings}
           serviceTimes={serviceTimes}

@@ -2,7 +2,8 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { SafeImage } from '@/components/ui/SafeImage';
+import { HeroSlideshow } from '@/components/home/HeroSlideshow';
+import { HERO_SLIDES } from '@/lib/hero-slides';
 import { ArrowRight } from 'lucide-react';
 import { SiteSettings, ServiceTime } from '@/types';
 import { motion, useReducedMotion } from 'motion/react';
@@ -72,22 +73,13 @@ export function HomeHero({ settings, serviceTimes }: HomeHeroProps) {
           </h1>
         </motion.div>
 
-        {/* Panoramic Photo */}
+        {/* Panoramic Photo Slideshow */}
         <motion.div
           initial={shouldReduceMotion ? {} : { opacity: 0, scale: 0.98, y: 16 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-          className="relative w-full aspect-[16/9] sm:aspect-[21/9] rounded-2xl overflow-hidden border border-line shadow-sm bg-surface group"
         >
-          {/* TODO: Replace with photography of OHCC congregation and Edgware gathering */}
-          <SafeImage
-            src="/Hero.avif"
-            alt="People and church community gathered together in fellowship"
-            fill
-            priority
-            sizes="(max-width: 768px) 100vw, 1440px"
-            className="object-cover group-hover:scale-[1.01] transition-transform duration-700 ease-editorial"
-          />
+          <HeroSlideshow slides={HERO_SLIDES} />
         </motion.div>
 
         {/* Three Static Side-by-Side Panels (Stacked on Mobile) */}

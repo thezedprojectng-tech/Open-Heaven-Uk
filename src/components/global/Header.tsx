@@ -172,8 +172,8 @@ export function Header({ settings }: HeaderProps) {
                 className="shrink-0 rounded-sm object-contain"
                 priority
               />
-              <span className="font-serif-display text-base sm:text-lg font-semibold text-ink tracking-tight sm:block">
-                Open Heavens Uk
+              <span className="font-serif-display text-sm sm:text-lg font-semibold text-ink tracking-tight sm:block">
+                Open heavens Christian Centre
               </span>
             </Link>
 
